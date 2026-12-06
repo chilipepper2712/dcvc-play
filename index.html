@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"></head><body style="margin:0;height:100vh;height:100dvh"><title>Đế Chế Ve Chai, đồ họa mới bản 7.72</title>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"></head><body style="margin:0;height:100vh;height:100dvh"><title>Đế Chế Ve Chai, đồ họa mới bản 7.73</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;900&display=swap" rel="stylesheet">
@@ -3166,7 +3166,7 @@ function canNight(){return (NIGHT_TEST&&S.nightTest>0)||(S.lunch&&S.light>=1);}
 function startDay(mapId,opts){
   S.lastMap=mapId;
   // difficulty stops growing at 4 replays; after that only the amount of scrap grows
-  const m=runMap(mapId);if(m.hd)hdParkDay(m,S.day); // 7.7: mỗi ngày bốc lại chỗ vỉa dọc nào còn chắn
+  const m=runMap(mapId);if(m.hd){hdFloodDay(m,!!mapFloods(mapId));hdParkDay(m,S.day);} // 7.7: mỗi ngày bốc lại chỗ vỉa dọc nào còn chắn
   const d=m.def,rawL=Math.max(0,Math.min(8,levelOf(S.total)-d.reqLevel)),L=Math.min(4,rawL),maxItems=Math.round(d.maxItems*(1+0.06*(rawL-L)));
   const oz=ownYardZone(mapId,m),sp0=oz?{x:oz.hx,y:oz.hy+1}:m.spawn;
   const p={x:sp0.x,y:sp0.y,f:1,dir:'down',walk:0,moving:false,stun:0,inv:0};
@@ -3333,7 +3333,7 @@ function navNext(m,fx,fy,tx,ty){
   const cl=(v,n)=>Math.max(0,Math.min(n-1,v));
   const sx=cl(Math.floor(fx/TS),MW),sy=cl(Math.floor(fy/TS),MH);let gx=cl(Math.floor(tx/TS),MW),gy=cl(Math.floor(ty/TS),MH);
   // đi theo chân (đồ họa mới): ô xe đậu đi được, nhưng bánh xe nằm ở mép dưới ô nên không bước dọc qua mép đó
-  const cart=i=>hdFoot&&m.tiles[i]===T.BIKE;
+  const cart=i=>hdFoot&&m.tiles[i]===T.BIKE&&!(m.hd&&m.hd.goneAt&&m.hd.goneAt.has(i));
   const tidy=i=>hdFoot&&m.hd&&m.hd.tidyAt&&m.hd.tidyAt.get(i)||0; // 7.7: chỗ để gọn thì đi dọc được, đi phía ngoài
   const ok=(x,y)=>x>=0&&y>=0&&x<MW&&y<MH&&(!SOLID.has(m.tiles[y*MW+x])||cart(y*MW+x))&&m.tiles[y*MW+x]!==T.WATER;
   if(!ok(gx,gy)){let f=false;for(const [dx,dy] of[[0,1],[0,-1],[1,0],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]])if(ok(gx+dx,gy+dy)){gx+=dx;gy+=dy;f=true;break;}if(!f)return{x:tx,y:ty};}
@@ -5473,6 +5473,13 @@ function hdParkSpots(m,parkAt){
   }
   return spots;
 }
+// 7.73: ngày ngập người ta dắt hết xe máy đi, hàng rong giữ nguyên. Đổi danh sách vẽ và danh sách chặn, không đụng hình
+function hdFloodDay(m,flood){
+  const H=m.hd;if(!H||!H.motos)return;
+  const gp=new Set(H.motos.map(o=>o.q)),gb=new Set(H.motos.map(o=>o.b));
+  H.props=flood?H.allProps.filter(q=>!gp.has(q)):H.allProps;H.blocks=flood?H.allBlocks.filter(b=>!gb.has(b)):H.allBlocks;
+  H.goneAt=new Set(flood?H.motos.map(o=>o.i):[]);
+}
 // đầu ngày: bốc chỗ nào còn chắn theo số ngày. Chơi lại cùng ngày thì y nguyên
 function hdParkDay(m,day,keep=HD_PARK_BLOCK){
   const P=m.hd&&m.hd.park;if(!P||!P.length)return;
@@ -5496,7 +5503,7 @@ function renderHD(m){
   const tr=HD.rng(m.def.seed+909),deck=cards=>{let d=[];return()=>{if(!d.length){d=cards.slice();for(let i=d.length-1;i>0;i--){const j=Math.floor(tr()*(i+1));[d[i],d[j]]=[d[j],d[i]];}}return d.pop();};};
   const treeKind=deck([0,1,2,3]),treeLime=deck([1,1,1,1,1,2,2,2,2,0,0,0]),SHADE=[12,15,15,11];
   const add=(img,x,foot,sh)=>{const p={img,x,y:foot,sh};props.push(p);return p;};
-  const parkAt=new Map();
+  const parkAt=new Map(),motos=[];
   // chân cột, cây, hộp: chặn từ ngay trước gốc tới mép dưới ô (toạ độ game)
   const block=(x,foot,half)=>blocks.push({x0:(x-half)/HDK,x1:(x+half)/HDK,y0:(foot-5)/HDK,y1:(Math.floor(foot/T24)*T24+T24)/HDK});
   // Chợ: hàng rong cồng kềnh đứng sát cột đèn hoặc sạp thì đổi thành xe máy dựng cho khỏi đè hình. Ô vẫn chặn như cũ
@@ -5506,7 +5513,7 @@ function renderHD(m){
     if(t===T.BIKE){let h=Math.imul(x*73856093^y*19349663^m.def.seed,2654435761)>>>0;h=(h^(h>>>15))>>>0;const col=HD.pk(['#d84848','#3868b8','#282838','#f0ece0','#e89838'],r);
       const cart=h%100<45&&!crowded(x,y),img=cart?HD.vendor((h>>>8)%4):HD.parked(col,m.hWalk.has(y)),q=add(img,X,F,10);q.fade=true; // Tí đi sau thì xe mờ đi như tán cây, khỏi mất hút
       // 7.61: xe đậu chỉ chặn ở bánh, đi khuất phía sau được. Vùng chặn không rộng quá ô nên không chỗ nào bị chặn thêm
-      block(X,F,!cart&&m.hWalk.has(y)?8:12);const b=blocks[blocks.length-1];b.cart=true;parkAt.set(y*MW+x,{q,b,col,kind:cart?(h>>>8)%4:-1});}}
+      block(X,F,!cart&&m.hWalk.has(y)?8:12);const b=blocks[blocks.length-1];b.cart=true;parkAt.set(y*MW+x,{q,b,col,kind:cart?(h>>>8)%4:-1});if(!cart)motos.push({q,b,i:y*MW+x});}}
   for(const s of m.stalls){const img=HD.stallAt(m.def.stallLook,s);for(let k=0;k<s.w;k++)add(img,(s.x+k)*T24+T24/2,(s.y+1)*T24-2,12);}
 
   const bulbs=[];
@@ -5543,7 +5550,7 @@ function renderHD(m){
   }
   const dep=m.buildings.find(b=>b.type==='depot');
   const park=hdParkSpots(m,parkAt);
-  return {layer,over,night,winLights,emit,spills,halos,bulbs,props,blocks,flashes,net,park,depot:dep&&dep._depot};
+  return {layer,over,night,winLights,emit,spills,halos,bulbs,props,blocks,allProps:props,allBlocks:blocks,motos,goneAt:new Set(),flashes,net,park,depot:dep&&dep._depot};
 }
 
 // ---- va chạm chân cột, cây, xe đậu
