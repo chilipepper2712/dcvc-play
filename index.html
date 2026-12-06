@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"></head><body style="margin:0;height:100vh;height:100dvh"><title>Đế Chế Ve Chai, đồ họa mới bản 7.73</title>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"></head><body style="margin:0;height:100vh;height:100dvh"><title>Đế Chế Ve Chai, đồ họa mới bản 7.74</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;900&display=swap" rel="stylesheet">
@@ -1110,15 +1110,15 @@ function filterReachable(m){
   m.reach=seen;m.spawnTiles=m.spawnTiles.filter(t=>seen[t]);m.critterTiles=m.critterTiles.filter(t=>seen[t]);
 }
 const mapCache={};
-const HD_MAPS=['xom','cho'],HD_FLOOD_MAPS=['xom','cho']; // khu đồ hoạ mới, ngập cũng vẽ mới
+const HD_MAPS=['xom','cho','cong'],HD_FLOOD_MAPS=['xom','cho']; // khu đồ hoạ mới, ngập cũng vẽ mới
 function runMap(id){const m=getMap(id);return m.hd&&!HD_FLOOD_MAPS.includes(id)&&mapFloods(id)?m.oldSkin||(m.oldSkin={...m,hd:null}):m;}
 function getMap(id){
   if(!mapCache[id]){
     const d=MAPS[id];const m=d.type==='city'?genCity(d):genSewer(d);filterReachable(m);
     if(id==='xom')tidyXom(m);
     m.layer=d.type==='city'?renderCity(m):renderSewer(m);
-    if(HD_MAPS.includes(id))m.hd=renderHD(m);
-    if(d.type==='sewer')placeDimLamps(m);
+    if(d.type==='sewer')placeDimLamps(m); // 7.74: trước khi dựng hình mới vì lớp nền HD vẽ đèn mờ theo m.dimLamps
+    if(HD_MAPS.includes(id))m.hd=d.type==='sewer'?renderHDSewer(m):renderHD(m);
     mapCache[id]=m;
   }
   return mapCache[id];
@@ -1144,6 +1144,12 @@ function placeDimLamps(m){
     R(g,px-1,py-9,2,5,'#4a4656');R(g,px-3,py-5,6,5,OL);R(g,px-2,py-4,4,3,'#f8e0a0');R(g,px-2,py-4,4,1,'#5a5666');
     if(m.dimLamps.length>=16)break;
   }
+}
+
+// 7.74: Cống đồ hoạ mới. Không nhà, không vỉa, không xe nên các mảng của renderHD để rỗng. Va chạm vẫn theo ô (không có khối chặn).
+function renderHDSewer(m){
+  const mk=()=>{const c=document.createElement('canvas');c.width=HD.W;c.height=HD.H;return c;};
+  return {layer:HD.sewerLayer(m,T),over:mk(),night:mk(),winLights:[],emit:[],spills:[],halos:[],bulbs:[],props:[],blocks:[],allProps:[],allBlocks:[],motos:[],goneAt:new Set(),flashes:[],net:null,park:[],depot:null};
 }
 
 // ================= CHARACTER SPRITES =================
@@ -2618,7 +2624,107 @@ function parked(col,vert){
 // hàng trên cùng có hình, để cắt phần trống phía trên
 function bbox2(a,c){let top=a.height;for(const k of [a,c]){const d=k.getContext('2d').getImageData(0,0,k.width,k.height).data;for(let i=3;i<d.length;i+=4)if(d[i]>40){top=Math.min(top,Math.floor((i>>2)/k.width));break;}}return top;}
 
-return {stallAt,traffic,parked,ride,flashPost,flashOnPole,R,ell,shade,rng,pk,spr,SHIRT,OL,T,W,H,LIP,ground,building,stool,vendor,motoSide,motoVert,motoTidy,tarpCart,stackSet,tree,lamp,item,put,shadow,buildNet,drawWires,poleSpr,boxSpr,boxPos,roof,facade,txt};
+// 7.74: đồ hoạ mới cho Cống Ngầm (lớp nền ô 24). TT là bảng loại ô của game (T), vì trong namespace HD này T là cỡ ô.
+// Cống không có nhà, vỉa hè, dây điện nên không dùng renderHD. Bóng tối vẫn là lớp tối cũ (p6a_light), đèn mờ đọc từ m.dimLamps.
+const SW_C={capA:'#47415a',capB:'#403a52',capC:'#4d4762',mortar:'#2e2a3b',capLip:'#6a6482',
+ face:'#34303f',faceB:'#2d2a38',faceHi:'#403b4e',faceDk:'#252230',
+ floorA:'#2e2b39',floorB:'#2a2734',floorSeam:'#24212d',floorSpeck:'#383544',
+ water:'#1a3a3a',water2:'#173334',rip:'#2c6358',ripHi:'#4a8f7e',foam:'#3f7468',rim:'#10252a',
+ moss:'#44714e',mossDk:'#2f5239',rust:'#9a5236',rustDk:'#6b3524',pipe:'#5e5766',pipeHi:'#7d7584',pipeDk:'#3f3a49'};
+const swHash=(x,y,s)=>{let h=Math.imul(x*73856093^y*19349663^s*83492791,2654435761)>>>0;h=(h^(h>>>15))>>>0;return h/4294967296;};
+function sewerLayer(m,TT){
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+  const T_={SWALL:TT.SWALL,SWATER:TT.SWATER,SFLOOR:TT.SFLOOR,LADDER:TT.LADDER};
+  const U=(x,y)=>(x<0||y<0||x>=MW||y>=MH)?T_.SWALL:m.under[y*MW+x];
+  const wall=(x,y)=>U(x,y)===T_.SWALL, water=(x,y)=>U(x,y)===T_.SWATER, lad=(x,y)=>U(x,y)===T_.LADDER;
+  const seed=m.def.seed;
+  // ---- sàn, nước, tường
+  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){
+    const X=x*T,Y=y*T,t=U(x,y),r=rng(seed+x*131+y*7919);
+    if(t===T_.SWALL){
+      const faceT=!wall(x,y+1);               // dưới là đường đi thì lộ mặt tường
+      const capH=faceT?13:T;
+      // mặt trên: gạch xếp so le, ba sắc gần nhau
+      for(let k=0;k<capH;k+=6){const off=((k/6+y)%2)?6:0;
+        R(g,X,Y+k,T,Math.min(6,capH-k),pk([SW_C.capA,SW_C.capB,SW_C.capC],r));
+        R(g,X,Y+k,T,1,SW_C.mortar);
+        for(let j=off;j<T;j+=12){R(g,X+j,Y+k,1,Math.min(6,capH-k),SW_C.mortar);}
+        for(let j=off;j<T;j+=12)if(r()<.3)R(g,X+j+1,Y+k+1,10,Math.min(4,capH-k-1),pk([SW_C.capA,SW_C.capB,SW_C.capC],r));}
+      if(!wall(x,y-1))R(g,X,Y,T,2,SW_C.capLip);          // mép trên sáng khi đường đi nằm phía trên
+      if(!wall(x-1,y))R(g,X,Y,1,capH,shade(SW_C.capLip,-.25));
+      if(!wall(x+1,y))R(g,X+T-1,Y,1,capH,shade(SW_C.capLip,-.35));
+      if(faceT){
+        // mặt đứng: tối dần xuống chân tường, mạch ngang
+        R(g,X,Y+capH,T,T-capH,SW_C.face);
+        R(g,X,Y+capH,T,2,SW_C.faceDk);                    // bóng dưới mép tường
+        for(let k=capH+2;k<T;k+=4){R(g,X,Y+k,T,1,SW_C.faceB);const off=((k/4+y)%2)?6:0;for(let j=off;j<T;j+=12)R(g,X+j,Y+k,1,4,SW_C.faceB);}
+        R(g,X,Y+T-3,T,3,SW_C.faceDk);                     // chân tường
+        R(g,X,Y+capH+2,T,1,SW_C.faceHi);
+        if(r()<.5){const sx=X+2+Math.floor(r()*18),sh=3+Math.floor(r()*7);R(g,sx,Y+capH+2,2,sh,SW_C.moss);R(g,sx,Y+capH+2+sh,1,2,SW_C.mossDk);}
+        if(r()<.18){const sx=X+3+Math.floor(r()*15);R(g,sx,Y+capH+3,2,5,SW_C.rust);R(g,sx,Y+capH+8,2,2,SW_C.rustDk);}
+      }
+    }else if(t===T_.SWATER){
+      R(g,X,Y,T,T,(x+y)%2?SW_C.water:SW_C.water2);
+      for(let k=0;k<3;k++){const rx=X+2+Math.floor(r()*12),ry=Y+3+Math.floor(r()*17),rw=5+Math.floor(r()*6);R(g,rx,ry,rw,1,SW_C.rip);if(r()<.4)R(g,rx+1,ry-1,rw-3,1,SW_C.ripHi);}
+      if(r()<.25){R(g,X+Math.floor(r()*20),Y+Math.floor(r()*20),2,1,'#8aa89c');}   // bọt rác nhỏ
+      // viền bờ: bọt trắng mỏng sát sàn, viền tối phía ngoài
+      if(!water(x,y-1)&&!wall(x,y-1)){R(g,X,Y,T,1,SW_C.rim);R(g,X,Y+1,T,2,SW_C.foam);}
+      if(!water(x,y+1)&&!wall(x,y+1)){R(g,X,Y+T-3,T,2,SW_C.foam);R(g,X,Y+T-1,T,1,SW_C.rim);}
+      if(!water(x-1,y)&&!wall(x-1,y)){R(g,X,Y,1,T,SW_C.rim);R(g,X+1,Y,2,T,SW_C.foam);}
+      if(!water(x+1,y)&&!wall(x+1,y)){R(g,X+T-3,Y,2,T,SW_C.foam);R(g,X+T-1,Y,1,T,SW_C.rim);}
+      if(wall(x,y-1))R(g,X,Y,T,5,'rgba(8,16,18,.55)');   // tường đổ bóng xuống nước
+    }else{
+      // sàn bê tông: hai sắc xen kẽ rất nhẹ, mạch mảnh
+      R(g,X,Y,T,T,(x+y)%2?SW_C.floorA:SW_C.floorB);
+      R(g,X,Y,T,1,SW_C.floorSeam);R(g,X,Y,1,T,SW_C.floorSeam);
+      if(r()<.35)R(g,X+Math.floor(r()*20)+1,Y+Math.floor(r()*20)+1,2,1,SW_C.floorSpeck);
+      if(r()<.05){const cx=X+4+Math.floor(r()*10),cy=Y+4+Math.floor(r()*10);R(g,cx,cy,1,4,SW_C.floorSeam);R(g,cx+1,cy+3,3,1,SW_C.floorSeam);}
+      if(t===T_.SFLOOR&&r()<.04){ // nắp cống thoát nước
+        R(g,X+5,Y+5,14,14,OL);R(g,X+6,Y+6,12,12,'#3d3948');for(let k=8;k<17;k+=3)R(g,X+k,Y+7,1,10,'#17141d');R(g,X+6,Y+6,12,1,'#4f4a5d');}
+      // bóng đổ từ tường xung quanh
+      if(wall(x,y-1)){R(g,X,Y,T,6,'rgba(8,6,14,.45)');R(g,X,Y+6,T,3,'rgba(8,6,14,.22)');}
+      if(wall(x-1,y))R(g,X,Y,4,T,'rgba(8,6,14,.35)');
+      if(wall(x+1,y))R(g,X+T-4,Y,4,T,'rgba(8,6,14,.35)');
+      // nước ròng ven bờ làm sàn ẩm
+      if(water(x,y-1)||water(x,y+1)||water(x-1,y)||water(x+1,y)){R(g,X,Y,T,T,'rgba(20,50,50,.18)');}
+      if(t===T_.LADDER)R(g,X,Y,T,T,'#3b384a');
+    }
+  }
+  // ---- đường ống chạy dọc mặt tường (theo đoạn liền)
+  for(let y=0;y<MH;y++){let x=0;while(x<MW){
+    if(wall(x,y)&&!wall(x,y+1)){let x1=x;while(x1+1<MW&&wall(x1+1,y)&&!wall(x1+1,y+1))x1++;
+      const len=x1-x+1,r=rng(seed+y*977+x*31);
+      if(len>=2&&r()<.5){const a=x*T+(r()<.5?0:6),b=(x1+1)*T-(r()<.5?0:6),py=y*T+16;
+        R(g,a,py-1,b-a,6,OL);R(g,a,py,b-a,4,SW_C.pipe);R(g,a,py,b-a,1,SW_C.pipeHi);R(g,a,py+3,b-a,1,SW_C.pipeDk);
+        for(let k=a+4;k<b-2;k+=10){R(g,k,py-2,3,8,OL);R(g,k+1,py-1,1,6,SW_C.pipeHi);}
+        if(r()<.6){const dx=a+6+Math.floor(r()*Math.max(1,b-a-12));R(g,dx,py+5,2,4,SW_C.rust);R(g,dx,py+9,2,2,SW_C.rustDk);}}
+      x=x1+1;}else x++;}}
+  // ---- cửa xả: lỗ tròn trên mặt tường, rêu chảy xuống
+  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){if(wall(x,y)&&!wall(x,y+1)&&swHash(x,y,seed)<.07){
+    const cx=x*T+12,cy=y*T+17;ell(g,cx,cy,7,5,OL);ell(g,cx,cy,5,4,'#14121a');R(g,cx-6,cy-1,12,1,'#4a4658');
+    R(g,cx-1,cy+4,3,5,SW_C.mossDk);R(g,cx,cy+4,1,5,SW_C.moss);}}
+  // ---- miệng cống (khung thang 2x2): bệ bê tông, giếng sáng, thang sắt
+  const seen=new Set();
+  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){if(!lad(x,y)||seen.has(y*MW+x))continue;
+    let x1=x,y1=y;while(lad(x1+1,y))x1++;while(lad(x,y1+1))y1++;
+    for(let j=y;j<=y1;j++)for(let i=x;i<=x1;i++)seen.add(j*MW+i);
+    const X0=x*T,Y0=y*T,w=(x1-x+1)*T,h=(y1-y+1)*T;
+    R(g,X0-2,Y0-2,w+4,h+4,OL);R(g,X0,Y0,w,h,'#4b4859');R(g,X0,Y0,w,2,'#6a6680');R(g,X0,Y0+h-3,w,3,'#35323f');
+    R(g,X0+5,Y0+5,w-10,h-10,'#14121b');                                     // giếng
+    for(let k=0;k<h-10;k+=3)R(g,X0+5,Y0+5+k,w-10,3,k<h*.6?`rgba(210,200,160,${(.26-k/h*.3).toFixed(2)})`:'rgba(0,0,0,0)'); // ánh sáng rọi từ trên xuống
+    const lx=X0+9,rx=X0+w-12;
+    R(g,lx-1,Y0+3,5,h-6,OL);R(g,rx-1,Y0+3,5,h-6,OL);R(g,lx,Y0+3,3,h-6,'#b4603c');R(g,rx,Y0+3,3,h-6,'#b4603c');R(g,lx,Y0+3,1,h-6,'#dc8c58');R(g,rx,Y0+3,1,h-6,'#dc8c58');
+    for(let k=8;k<h-6;k+=7){R(g,lx+3,Y0+k-1,rx-lx-3,4,OL);R(g,lx+3,Y0+k,rx-lx-3,2,'#a04e30');R(g,lx+3,Y0+k,rx-lx-3,1,'#dc8c58');}
+  }
+  // ---- đèn mờ ở ngã ba (lồng sắt, bóng vàng, cột nhỏ)
+  for(const l of m.dimLamps||[]){const x=Math.round(l.x*1.5),f=Math.round(l.y*1.5)+6;
+    ell(g,x,f,6,2,'rgba(8,6,14,.45)');R(g,x-2,f-16,4,16,OL);R(g,x-1,f-15,2,15,'#5b566a');R(g,x-1,f-15,1,15,'#7b7690');
+    R(g,x-6,f-27,12,12,OL);R(g,x-5,f-26,10,10,'#2a2733');R(g,x-3,f-24,6,6,'#f8e0a0');R(g,x-3,f-24,6,1,'#fff6d0');
+    for(const k of[-5,-1,3])R(g,x+k,f-26,1,10,'#4a4658');R(g,x-5,f-21,10,1,'#4a4658');}
+  return c;
+}
+
+return {stallAt,traffic,parked,ride,flashPost,flashOnPole,R,ell,shade,rng,pk,spr,SHIRT,OL,T,W,H,LIP,ground,building,stool,vendor,motoSide,motoVert,motoTidy,tarpCart,stackSet,tree,lamp,item,put,shadow,buildNet,drawWires,poleSpr,boxSpr,boxPos,roof,facade,txt,sewerLayer};
 })();
 // ================= CANVAS / SIZING =================
 const stage=document.getElementById('stage'),screen=document.getElementById('screen'),sctx=screen.getContext('2d');
@@ -5125,7 +5231,7 @@ function drawLighting(g,camX,camY){
     for(const lp of r.m.lamps)if(!lampOff(lp,r)&&!(hdOn()&&lp.hdOff))lights.push({x:lp.x+4-camX,y:lp.y+6-camY,r:32});for(const w of (hdOn()?r.m.hd.winLights:r.m.winLights))lights.push({x:w.x-camX,y:w.y-camY,r:w.r,f:w.f});}
   if(r.d.type==='sewer')for(const lp of r.m.dimLamps)lights.push({x:lp.x-camX,y:lp.y-camY,r:30,f:0.42});
   lights.push({x:r.m.glow.x-camX,y:r.m.glow.y-camY,r:r.d.type==='sewer'?44+Math.sin(r.time*3)*3:40});
-  const nl=hdOn(); // Xóm Trọ đồ họa mới: bản đồ sáng ở p6k. Map cũ, cống, ngập: lớp tối cũ
+  const nl=hdOn()&&r.d.type!=='sewer'; // Xóm Trọ đồ họa mới: bản đồ sáng ở p6k. Map cũ, ngập: lớp tối cũ. 7.74: cống đồ họa mới vẫn dùng lớp tối cũ (nlDraw viết cho ngày đêm, cống tối cả ngày nên mất bóng tối)
   if(nl)nlDraw(g,camX,camY,r,rad);else{renderDarkness(lights,dark);g.drawImage(dbuf,0,0);}
   if(r.stuck)hdStuckGlow(g,camX,camY);
   if(r.d.type==='city'&&!nl){ // warm spill from lamps and shops
