@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"></head><body style="margin:0;height:100vh;height:100dvh"><title>Đế Chế Ve Chai, đồ họa mới bản 7.7</title>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"></head><body style="margin:0;height:100vh;height:100dvh"><title>Đế Chế Ve Chai, đồ họa mới bản 7.71</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;900&display=swap" rel="stylesheet">
@@ -310,12 +310,12 @@ function itemLabel(it){return TR(it.label||ITEMS[it.type].name);}
 
 // 7.6: xe đạp và ba gác chậm lại 10% (cũ 62, 60, 66). Đi bộ giữ 45
 const MOTO_K=0.8; // 7.6: xe máy ngoài đường chậm lại 20%, ô tô và xe tải giữ nguyên
-const DOG_SP=50,GUARD_SP=49; // 7.6: hạ theo xe đạp (cũ 56, 54): vẫn nhanh hơn đi bộ, đạp xe vẫn chạy thoát
+const DOG_SP=50,GUARD_SP=49; // 7.6: hạ theo xe đạp (cũ 56, 54): vẫn nhanh hơn đi bộ, đạp xe vẫn chạy thoát. 7.71: xe chỉ còn nhanh hơn chó 2 đến 4
 const VEHICLES=[
   {name:'Đi bộ, vác bao tải',speed:45,cap:10,cost:0},
-  {name:'Xe đạp cũ',speed:56,cap:16,cost:180},
-  {name:'Xe đạp gắn thùng',speed:54,cap:26,cost:320},
-  {name:'Xe ba gác',speed:59,cap:35,cost:520}
+  {name:'Xe đạp cũ',speed:54,cap:15,cost:180},
+  {name:'Xe đạp gắn thùng',speed:52,cap:25,cost:320},
+  {name:'Xe ba gác',speed:52,cap:35,cost:520}
 ];
 const LIGHTS=[
   {name:'Chưa có đèn',radius:14,battery:0,cost:0},
