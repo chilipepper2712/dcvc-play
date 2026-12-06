@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"></head><body style="margin:0;height:100vh;height:100dvh"><title>Đế Chế Ve Chai, đồ họa mới bản 7.71</title>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"></head><body style="margin:0;height:100vh;height:100dvh"><title>Đế Chế Ve Chai, đồ họa mới bản 7.72</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;900&display=swap" rel="stylesheet">
@@ -1110,7 +1110,7 @@ function filterReachable(m){
   m.reach=seen;m.spawnTiles=m.spawnTiles.filter(t=>seen[t]);m.critterTiles=m.critterTiles.filter(t=>seen[t]);
 }
 const mapCache={};
-const HD_MAPS=['xom','cho'],HD_FLOOD_MAPS=['xom']; // khu đồ hoạ mới. Ngập ở Chợ chưa vẽ mới (tách bản sau) nên hôm ngập vẫn vẽ kiểu cũ
+const HD_MAPS=['xom','cho'],HD_FLOOD_MAPS=['xom','cho']; // khu đồ hoạ mới, ngập cũng vẽ mới
 function runMap(id){const m=getMap(id);return m.hd&&!HD_FLOOD_MAPS.includes(id)&&mapFloods(id)?m.oldSkin||(m.oldSkin={...m,hd:null}):m;}
 function getMap(id){
   if(!mapCache[id]){
@@ -6702,7 +6702,7 @@ let FW='B';
 const FW_C={B:{ref:.2,w:'rgba(140,110,80,.85)',g:'rgba(190,162,124,.8)',l:'rgba(232,214,180,.85)',d:'rgba(74,52,34,.45)'}}; // nâu phù sa, Vương chốt 05/12
 const fwCache={};
 function hdFloodLayer(m){
-  const k=FW;if(fwCache[k])return fwCache[k];const C=FW_C[k],T24=HD.T;
+  const k=FW+':'+m.def.id;if(fwCache[k])return fwCache[k];const C=FW_C[FW],T24=HD.T; // 7.72: mỗi khu một lớp nước (trước đó dùng chung nên Chợ lấy nhầm hình nhà của Xóm)
   const c=document.createElement('canvas');c.width=HD.W;c.height=HD.H;const g=c.getContext('2d'),r=HD.rng(404);
   const dry=(x,y)=>{if(x<0||y<0||x>=MW||y>=MH)return false;const t=m.tiles[y*MW+x];return t===T.BUILD||t===T.DEPOT;};
   for(let y=1;y<MH;y++)for(let x=0;x<MW;x++)if(dry(x,y)&&!dry(x,y-1)){g.fillStyle=C.w;g.fillRect(x*T24,y*T24,T24,HD.LIP);}
