@@ -39,8 +39,8 @@ body{background:var(--page);color:var(--text);font-family:var(--font);overflow:h
 .toast{display:flex;align-items:center;gap:8px;padding:5px 10px 5px 6px;font-size:13px;font-weight:700;animation:tin .25s ease-out}
 .toast img{width:32px;height:32px;image-rendering:pixelated;background:#2e2c52;border-radius:3px}
 .toast b{color:var(--orange)}
-.toast.mini{gap:5px;padding:2px 8px 2px 3px;font-size:11px;border-width:2px;border-radius:5px;white-space:nowrap;opacity:.88;box-shadow:0 0 0 1px var(--line),2px 2px 0 1px rgba(0,0,0,.4)}
-.toast.mini img{width:20px;height:20px}
+.toast.mini{gap:7px;padding:4px 11px 4px 5px;font-size:13px;border:0;border-radius:10px;white-space:nowrap;background:rgba(14,13,30,.65);box-shadow:none}
+.toast.mini img{width:28px;height:28px}
 .toast.out{opacity:0;transition:opacity .4s}
 @keyframes tin{from{transform:translateX(20px);opacity:0}to{transform:none;opacity:1}}
 #hint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);transform:translateX(-50%);padding:6px 12px;font-size:13px;font-weight:700;max-width:92%;text-align:center;pointer-events:none}
@@ -2865,8 +2865,8 @@ const toastsEl=document.getElementById('toasts');
 function toast(img,html,mini){
   const d=document.createElement('div');d.className='toast win'+(mini?' mini':'');
   d.innerHTML=(img?`<img alt="" src="${img}">`:'')+`<span>${html}</span>`;
-  toastsEl.prepend(d);while(toastsEl.children.length>(mini?2:3))toastsEl.lastChild.remove();
-  setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),450);},mini?1700:2600);
+  toastsEl.prepend(d);while(toastsEl.children.length>3)toastsEl.lastChild.remove();
+  setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),450);},mini?1500:2600);
 }
 const petName=()=>S.pet?S.pet.name:'';
 const petAdult=()=>!!S.pet&&S.pet.days>=PET_ADULT_DAYS;
@@ -3262,7 +3262,7 @@ function updateTutorial(dt){
 // ---------- day flow ----------
 const CHO_TEST=true; // 7.6: nút thử mở khoá Chợ. Gỡ khi Vương bảo
 function choTestBtn(){const b=(act,t)=>`<div class="row" style="justify-content:flex-start;margin:0 0 8px"><button class="btn quiet" data-act="${act}">${t}</button></div>`;
-  return CHO_TEST?b('choTest','Test Chợ: '+(S.choTest?'MỞ KHOÁ':'theo cấp'))+b('vehTest','Test ba gác: '+(S.vehTest>=0?'ĐANG MƯỢN':'xe đang có')):'';}
+  return CHO_TEST?b('choTest','Test Chợ: '+(S.choTest?'MỞ KHOÁ':'theo cấp'))+b('vehTest','Test ba gác: '+(S.vehTest>=0?'ĐANG MƯỢN':'xe đang có'))+b('swMemTest','Test Cống đường mờ: '+(S.swMemTest?'BẬT':'theo 3 lượt chơi')):'';}
 // mượn ba gác để thử lối hẹp, tắt thì trả đúng xe cũ
 function vehTestFlip(){if(S.vehTest>=0){S.veh=S.vehTest;delete S.vehTest;}else{S.vehTest=S.veh;S.veh=VEHICLES.length-1;}}
 function isUnlocked(m){if(CHO_TEST&&S.choTest&&m.id==='cho')return true;return levelOf(S.total)>=m.reqLevel&&(!m.needLight||S.light>=m.needLight)&&(!m.needGear||!!S.gear[m.needGear])&&(!m.needBoat||S.boat>=m.needBoat);}
@@ -3294,7 +3294,10 @@ function startDay(mapId,opts){
   track('day_start',{map:mapId,wx:run.wx||0,flood:run.flood||0,veh:S.veh,boat:S.boat||0,light:S.light,workers:S.workers.length});if(run.flood)for(const w of run.crew)w.gear=0;
   hdView=!!m.hd;scaleInit=false;hdA=0;resize();
   hideOverlay();
-  if(d.type==='sewer')banner(`Pin đèn còn ${run.battery} giây. Về miệng cống để bán.`);
+  if(d.type==='sewer'){const n=S.mapLevels.cong||0,base=`Pin đèn còn ${run.battery} giây. Về miệng cống để bán.`;
+    if(!S.swMemIntro){S.swMemIntro=true;save();banner(base+` Đủ ${SW_MEM_RUNS} lượt dưới cống thì quen đường, lối đi hiện lờ mờ.`,6500);}
+    else if(n<SW_MEM_RUNS)banner(base+` Quen đường: ${n}/${SW_MEM_RUNS} lượt.`,4200);
+    else banner(base);}
   else banner(oz?`${d.name}, 06:00. Vựa của mày mở cửa.`:`${d.name}, 06:00. Bán ve chai ở vựa.`);
 }
 
@@ -3327,6 +3330,7 @@ function update(dt){
     if(r.phase==='night'){r.nightFade=Math.min(1,r.nightFade+dt/2.5);if(r.t>=DAY_LEN+NIGHT_LEN*(maTesting()?2:1))return endDay('22:00, khuya rồi. Nghỉ thôi.');}
   }else{
     r.battery-=dt*r.d.drainMul(r.L);
+    r.swMemT=(r.swMemT||0)+dt;if(!r.swMemTold&&r.swMemT>1.5&&(S.mapLevels.cong||0)>=SW_MEM_RUNS&&!S.swMemSeen){r.swMemTold=1;S.swMemSeen=true;save();psay('Quen đường rồi, lờ mờ thấy lối đi.',3,3);}
     if(r.battery<=0){const n=loseCargo(0.5,false);return endDay(n>0?`Hết pin! Mò được ra ngoài nhưng rơi mất ${n} món trong bóng tối.`:'Hết pin! Mò được ra ngoài, may là xe đang trống.');}
   }
   let dx=0,dy=0;
@@ -3691,17 +3695,41 @@ function makeCrocs(){
     r.crocs.push({x,y,f:1,cd:0,walk:0});
   }
 }
+// 7.75: dưới Cống cá sấu không lao theo người chơi nữa mà theo chu kỳ. Trồi lên (UP giây) thì bơi tuần tra dọc mương và cắn được,
+// lặn xuống (DOWN giây) thì đứng yên dưới nước, chỉ còn gợn sóng, không cắn. 0,7 giây cuối lúc lặn gợn sóng to ra báo sắp trồi. Mỗi con lệch pha riêng.
+const SW_CROC={up:4,down:3,warn:0.7,spd:26};
+function sewerCrocCycle(c,dt){
+  const r=run,p=r.p,cyc=SW_CROC.up+SW_CROC.down;
+  if(c.ph===undefined){c.ph=Math.random()*cyc;c.pd=[Math.random()<.5?1:-1,0];c.pl=0;}
+  c.ph=(c.ph+dt)%cyc;c.dive=c.ph>=SW_CROC.up;c.warn=c.dive&&cyc-c.ph<SW_CROC.warn;
+  if(c.dive)return;
+  if(c.cd>0)return;
+  // tuần tra: đi thẳng một đoạn, hết đoạn hoặc đụng bờ thì chọn hướng khác còn bơi được, ưu tiên không quay đầu
+  let dx=c.pd[0],dy=c.pd[1];
+  const can=(a,b)=>swimAt(c.x+a*6,c.y+b*6);
+  if(c.pl<=0||!can(dx,dy)){
+    const opts=[[1,0],[-1,0],[0,1],[0,-1]].filter(o=>can(o[0],o[1]));
+    const fwd=opts.filter(o=>!(o[0]===-dx&&o[1]===-dy));
+    const pool=fwd.length?fwd:opts;
+    if(pool.length){const o=pool[Math.floor(Math.random()*pool.length)];c.pd=[o[0],o[1]];dx=o[0];dy=o[1];c.pl=24+Math.random()*40;}
+    else return;
+  }
+  const st=SW_CROC.spd*dt,nx=c.x+dx*st,ny=c.y+dy*st;
+  if(swimAt(nx,ny)){c.x=nx;c.y=ny;c.pl-=st;c.walk+=dt*6;if(dx)c.f=dx>0?1:-1;}else c.pl=0;
+  if(!c.seen&&Math.hypot(p.x-c.x,p.y-c.y)<50){c.seen=true;psay('Cái gì dưới nước vậy?!',3,2.2);}
+}
 function updateCroc(c,dt){
   const r=run,p=r.p;if(c.cd>0)c.cd-=dt;
+  const sewer=r.d.type==='sewer';if(sewer)sewerCrocCycle(c,dt);
   const d=Math.hypot(p.x-c.x,p.y-c.y),pw=r.flood?true:tileAt(r.m,p.x,p.y-2)===T.SWATER,csp=r.flood?32:42;
-  if(c.cd<=0&&d<70&&p.inv<=0){
+  if(!sewer&&c.cd<=0&&d<70&&p.inv<=0){
     const vx=p.x-c.x,vy=p.y-c.y,l=Math.hypot(vx,vy)||1,nx=c.x+vx/l*csp*dt,ny=c.y+vy/l*csp*dt;
     if(swimAt(nx,c.y)){c.x=nx;c.walk+=dt*6;}
     if(swimAt(c.x,ny))c.y=ny;
     if(Math.abs(vx)>1)c.f=vx>0?1:-1;
     if(!c.seen&&d<50){c.seen=true;psay(r.flood?'Cá sấu ở đâu ra vậy trời?!':'Cái gì dưới nước vậy?!',3,2.2);}
   }
-  if(c.cd<=0&&p.inv<=0&&d<10&&pw){
+  if(c.cd<=0&&!c.dive&&p.inv<=0&&d<10&&pw){
     const n=loseCargo(0.3,false),sew=r.d.type==='sewer';if(sew)r.battery=Math.max(0,r.battery-8);p.inv=2;p.stun=0.4;c.cd=5;r.hits++;stat('bites');if(r.d.type==='sewer')egg('croc');
     psay('Áaaa! Cá sấu!',3,2.4);float(p.x,p.y-40,!sew?(n?`Cá sấu táp! Rớt ${n} món`:'Cá sấu táp!'):(n?`Cá sấu táp! Mất 8 giây pin, rớt ${n} món`:'Cá sấu táp! Mất 8 giây pin'),'#ff5060');sfx('hit');shake=0.3;
   }
@@ -5215,6 +5243,19 @@ function renderDarkness(lights,dark){
   }
   dctx.putImageData(dImg,0,0);
 }
+// 7.75: chơi Cống đủ 3 lượt thì quen đường, lối đi hiện lờ mờ trong bóng tối (không phải mini map, không đánh dấu đồ).
+// Vẽ SAU lớp tối và phủ đều mọi ô đi được, nên món đồ nằm dưới lớp tối vẫn không lộ. Nút thử S.swMemTest bật ngay không cần đủ 3 lượt
+const SW_MEM_RUNS=3;
+const swMemOn=()=>!!S.swMemTest||(S.mapLevels&&(S.mapLevels.cong||0)>=SW_MEM_RUNS);
+function drawSewerMemory(g,camX,camY,r){
+  const m=r.m,a=0.05+Math.sin(r.time*1.4)*0.008; // 7.75: Vương bảo đừng rõ quá, hạ từ 0,085 xuống 0,05
+  const x0=Math.max(0,Math.floor(camX/TS)),y0=Math.max(0,Math.floor(camY/TS)),x1=Math.min(MW-1,Math.ceil((camX+VW)/TS)),y1=Math.min(MH-1,Math.ceil((camY+VH)/TS));
+  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){
+    const cx=tx*TS+TS/2,cy=ty*TS+TS/2;if(solidAt(m,cx,cy))continue;
+    g.fillStyle=tileAt(m,cx,cy)===T.SWATER?`rgba(70,150,130,${(a+0.008).toFixed(3)})`:`rgba(150,170,215,${a.toFixed(3)})`;
+    const X=Math.round(tx*TS-camX),Y=Math.round(ty*TS-camY);g.fillRect(X,Y,Math.round((tx+1)*TS-camX)-X,Math.round((ty+1)*TS-camY)-Y);
+  }
+}
 function drawLighting(g,camX,camY){
   const r=run;
   if(r.d.type==='city'&&r.phase==='day'){
@@ -5237,7 +5278,7 @@ function drawLighting(g,camX,camY){
   if(r.d.type==='sewer')for(const lp of r.m.dimLamps)lights.push({x:lp.x-camX,y:lp.y-camY,r:SW_LAMP.r,f:SW_LAMP.f});
   lights.push({x:r.m.glow.x-camX,y:r.m.glow.y-camY,r:r.d.type==='sewer'?44+Math.sin(r.time*3)*3:40});
   const nl=hdOn()&&r.d.type!=='sewer'; // Xóm Trọ đồ họa mới: bản đồ sáng ở p6k. Map cũ, ngập: lớp tối cũ. 7.74: cống đồ họa mới vẫn dùng lớp tối cũ (nlDraw viết cho ngày đêm, cống tối cả ngày nên mất bóng tối)
-  if(nl)nlDraw(g,camX,camY,r,rad);else{renderDarkness(lights,dark);g.drawImage(dbuf,0,0);}
+  if(nl)nlDraw(g,camX,camY,r,rad);else{renderDarkness(lights,dark);g.drawImage(dbuf,0,0);if(r.d.type==='sewer'&&swMemOn())drawSewerMemory(g,camX,camY,r);}
   if(r.stuck)hdStuckGlow(g,camX,camY);
   if(r.d.type==='city'&&!nl){ // warm spill from lamps and shops
     g.save();g.globalCompositeOperation='lighter';
@@ -5251,7 +5292,7 @@ function drawLighting(g,camX,camY){
     const ph=(r.time*1.6+it.bob)%3;
     if(ph<0.35){const x=Math.round(it.x-camX),y=Math.round(it.y-4-camY);g.fillStyle='#f8d848';g.fillRect(x,y-2,1,5);g.fillRect(x-2,y,5,1);}
   }
-  for(const c of r.crocs){if(hdOn()){if(Math.hypot(c.x-r.p.x,c.y-r.p.y)<120){g.fillStyle='#f8d848';for(const [ex,ey,w] of hdCrocEyes(c))g.fillRect((snapA(c.x)+ex)/HDK-camX,(snapA(c.y)+ey)/HDK-camY,w/HDK,1/HDK);}continue;}if(Math.hypot(c.x-r.p.x,c.y-r.p.y)<120){g.fillStyle='#f8d848';const ex=Math.round(c.x-camX)+(c.f>0?3:-5),ey=Math.round(c.y-camY)-6;g.fillRect(ex,ey,1,1);g.fillRect(ex+2,ey,1,1);}}
+  for(const c of r.crocs){if(hdOn()){if(!c.dive&&Math.hypot(c.x-r.p.x,c.y-r.p.y)<120){g.fillStyle='#f8d848';for(const [ex,ey,w] of hdCrocEyes(c))g.fillRect((snapA(c.x)+ex)/HDK-camX,(snapA(c.y)+ey)/HDK-camY,w/HDK,1/HDK);}continue;}if(Math.hypot(c.x-r.p.x,c.y-r.p.y)<120){g.fillStyle='#f8d848';const ex=Math.round(c.x-camX)+(c.f>0?3:-5),ey=Math.round(c.y-camY)-6;g.fillRect(ex,ey,1,1);g.fillRect(ex+2,ey,1,1);}}
   for(const c of r.critters){
     if(c.kind!=='rat')continue;
     if(hdOn()){if(Math.hypot(c.x-r.p.x,c.y-r.p.y)<110&&!(c.gone>0)){g.fillStyle='#ff004d';for(const [ex,ey] of hdRatEyes(c))g.fillRect((snapA(c.x)+ex)/HDK-camX,(snapA(c.y)+ey)/HDK-camY,1/HDK,1/HDK);}continue;}
@@ -7048,6 +7089,8 @@ function crcHalf(img){let h=crcHalfMemo.get(img);if(h)return h;
   for(let i=3;i<d.length;i+=4)d[i]=d[i]>=110?255:0;g.putImageData(im,0,0);crcHalfMemo.set(img,h);return h;}
 const crcK=()=>run&&run.d&&run.d.type==='sewer'?0.5:1;
 function hdCroc(g,c){
+  if(c.dive){const px=snapA(c.x),py=snapA(c.y),w=c.warn?1:0,f=Math.floor(run.time*3)%2;
+    inArt(g,()=>{g.fillStyle=c.warn?'#8fd0bc':'#3f7468';wRect(g,px-3-w*3,py+f,6+w*6,1);wRect(g,px-1,py-1+f,2,1);if(c.warn){wRect(g,px-7,py+2,14,1);wRect(g,px-4,py-2,8,1);}});return;}
   const q=crcPose(c),px=snapA(c.x),py=snapA(c.y),t=q.t,K=crcK(),sc=v=>K===1?v:Math.round(v*K),O=K===1?20:10;c.pose=q;const sp=q.moving?9:2.2;
   const sway=Math.round(Math.sin(t*sp)*(q.moving?2:1)),bob=ph=>Math.sin(t*sp*.7+ph)>.45?1:0,blink=!q.chase&&(t%3.7)<.13?1:0;
   const gape=q.chase?(Math.floor(t*4)%2?2:1):0;
@@ -7272,7 +7315,7 @@ function tabGo(){
   for(const m of Object.values(MAPS)){
     const shut=m.type==='sewer'&&isUnlocked(m)&&sewerShut(),ok=isUnlocked(m)&&!shut,days=S.mapLevels[m.id]||0;
     const tags=(MAP_TAGS[m.id]||[]).map(([i,l])=>chip(i,l)).join('');
-    const survey=m.type==='city'&&!S.yards[m.id]?`<span class="survey"><span class="sbar"><i style="width:${Math.min(1,days/YARD_NEED_DAYS)*100}%"></i></span>${days>=YARD_NEED_DAYS?'Quen mặt rồi, mua lại vựa được':`Làm quen khu này ${days}/${YARD_NEED_DAYS} ngày`}</span>`:(S.yards[m.id]?`<span class="survey" style="color:var(--green)">${ic('fence')}Có vựa của mày ở đây</span>`:'');
+    const survey=m.type==='city'&&!S.yards[m.id]?`<span class="survey"><span class="sbar"><i style="width:${Math.min(1,days/YARD_NEED_DAYS)*100}%"></i></span>${days>=YARD_NEED_DAYS?'Quen mặt rồi, mua lại vựa được':`Làm quen khu này ${days}/${YARD_NEED_DAYS} ngày`}</span>`:(S.yards[m.id]?`<span class="survey" style="color:var(--green)">${ic('fence')}Có vựa của mày ở đây</span>`:(m.type==='sewer'?`<span class="survey"><span class="sbar"><i style="width:${Math.min(1,days/SW_MEM_RUNS)*100}%"></i></span>${days>=SW_MEM_RUNS?'Quen đường rồi, lối đi hiện lờ mờ':`Quen đường dưới cống ${days}/${SW_MEM_RUNS} lượt, đủ thì thấy lối mờ`}</span>`:''));
     const cur=ok&&S.lastMap===m.id;
     cards+=`<button class="card${cur?' cur':''}" data-act="go" data-map="${m.id}" ${ok?'':'disabled'}>${cur?'<span class="curtag">Hôm qua mày ở đây</span>':''}<b>${m.name}</b><span>${m.desc}</span><span class="chips">${tags}</span>${ok&&mapFloods(m.id)?`<span class="lock" style="color:var(--blue)">Hôm nay ngập sâu, di chuyển bằng ${BOATS[Math.max(1,S.boat||0)].name.toLowerCase()}.</span>`:''}${ok?survey:shut?`<span class="lock">${floodNow()?'Hôm nay ngập, nước dưới cống dâng kín.':'Hôm nay mưa, nước dưới cống dâng cao.'} Không xuống được.</span>`:`<span class="lock">Chưa mở: ${lockReason(m)}</span>`}</button>`;
   }
@@ -7396,7 +7439,7 @@ function goBar(){
 
 // ---------- 7.3: menu ba gạch ----------
 let menuOpen=false;
-const testsOn=()=>!!(S.nightTest||S.maTest||S.ratTest||S.wxTest||S.boatTest||S.lonTest||S.bagTest||S.crocTest||S.choTest||S.vehTest>=0);
+const testsOn=()=>!!(S.nightTest||S.maTest||S.ratTest||S.wxTest||S.boatTest||S.lonTest||S.bagTest||S.crocTest||S.choTest||S.swMemTest||S.vehTest>=0);
 function showMenu(keep){
   const y=keep?overlay.scrollTop:0;
   const seg=(act,opts)=>`<span class="seg">${opts.map(([v,l,on])=>`<button data-act="${act}" data-v="${v}"${on?' class="on" aria-pressed="true"':''}>${l}</button>`).join('')}</span>`;
@@ -7466,6 +7509,7 @@ function showSummary(r,reason,km,petNote,med,branch){
   ${med&&!med.paid?`<p class="story" style="border-color:var(--red);margin-top:10px">Tối nay không có thuốc. Ân nhân ho cả đêm.${S.health<=HEALTH_DOWN*2?' Ân nhân yếu lắm rồi, thêm vài đêm nữa là không qua khỏi.':''}</p>`:''}
   ${up?`<p class="story" style="border-color:var(--green)">Lên cấp ${lv}! ${unlockNote(r.lvBefore,lv)}</p>`:''}
   ${petNote?`<p class="story" style="border-color:var(--blue)">${esc(petNote)}</p>`:''}
+  ${r.d.type==='sewer'?(S.mapLevels.cong===SW_MEM_RUNS?`<p class="note">Lượt thứ ${SW_MEM_RUNS} dưới cống rồi. Lần sau mày quen đường, lối đi hiện lờ mờ trong bóng tối.</p>`:S.mapLevels.cong<SW_MEM_RUNS?`<p class="note">Quen đường dưới cống ${S.mapLevels.cong}/${SW_MEM_RUNS} lượt. Đủ ${SW_MEM_RUNS} lượt thì lối đi hiện lờ mờ.</p>`:''):''}
   ${!S.yards[r.mapId]&&r.d.type==='city'&&S.mapLevels[r.mapId]===YARD_NEED_DAYS?`<p class="note">Ở ${r.d.name} người ta quen mặt mày rồi. Chủ vựa chịu sang lại, xem tab Đế chế.</p>`:''}
   <div class="row"><span></span><button class="btn" data-act="hub" data-primary>${S.bagsPending&&S.bagsPending.length?'Mở bọc':'Kết thúc ngày'}</button></div>`);
   showOverlay();
@@ -7522,6 +7566,7 @@ overlay.addEventListener('click',e=>{
   else if(a==='dogTest'){setDogTest((dogTest+1)%4);testDone();}
   else if(a==='crewTest'){setCrewTest((crewTest+1)%4);testDone();}
   else if(a==='choTest'){S.choTest=!S.choTest;save();testDone();}
+  else if(a==='swMemTest'){S.swMemTest=!S.swMemTest;save();testDone();}
   else if(a==='vehTest'){vehTestFlip();save();testDone();}
   else if(a==='crocTest'){crocTestSet();save();testDone();}
   else if(a==='ratTest'){S.ratTest=!S.ratTest;save();testDone();}
