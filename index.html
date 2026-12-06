@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"></head><body style="margin:0;height:100vh;height:100dvh"><title>Đế Chế Ve Chai, đồ họa mới bản 7.61</title>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"></head><body style="margin:0;height:100vh;height:100dvh"><title>Đế Chế Ve Chai, đồ họa mới bản 7.7</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;900&display=swap" rel="stylesheet">
@@ -2084,6 +2084,34 @@ function item(t){
     dot(CU[0],[7,1],[8,2],[9,5],[10,5],[11,6],[12,6],[9,9],[10,9],[11,9],[12,9]);
     R(g,3,0,2,10,'#2c2834');R(g,3,2,1,2,'#6a6678');});
   return spr(13,9,g=>{R(g,0,5,13,3,'#b4663c');R(g,0,5,13,1,'#e8a070');R(g,8,0,3,8,'#aaa6ba');R(g,8,0,1,8,'#dcd8e8');R(g,8,3,3,2,'#c87444');R(g,5,6,3,2,'#8a4428');ell(g,3,3,2,2,'#c4c0d0');R(g,2,2,1,1,'#f0eef8');});}
+// ---- đồ để gọn trên vỉa dọc (7.7): đặt sát nhà, người đi phía ngoài
+// xe máy nhìn đuôi, vẽ hẹp: cổ lái quay, một gương gập (Vương chọn dáng B)
+function motoTidy(col){return spr(14,23,g=>{const hl=shade(col,.35);
+  R(g,10,0,3,3,'#c8e0f8');R(g,11,3,1,2,'#9a98a8');
+  R(g,0,5,14,2,'#9a98a8');R(g,0,5,2,2,'#2c2834');R(g,12,5,2,2,'#2c2834');
+  R(g,4,6,6,3,'#2c2834');R(g,3,8,8,4,col);R(g,2,12,10,5,col);R(g,3,8,6,1,hl);R(g,3,11,1,5,hl);
+  R(g,4,11,6,3,'#e84848');R(g,4,15,6,2,'#f4f1e6');R(g,4,17,6,6,'#2c2834');R(g,6,18,2,4,'#4a4858');});}
+// xe bánh quay dọc, trùm bạt xanh cam, chằng dây, chặn cục gạch
+function tarpCart(){return spr(18,27,g=>{
+  const wh=(x,y)=>{ell(g,x,y,3,3,OL);ell(g,x,y,1,1,'#9a98a8');};
+  wh(4,23);wh(13,23);R(g,8,20,2,6,'#6a6a78');
+  R(g,5,0,8,3,'#c85838');R(g,5,0,8,1,'#f08860');R(g,8,1,1,2,'#983828');
+  R(g,2,3,3,2,'#78b0e8');R(g,13,3,3,2,'#78b0e8');R(g,4,4,10,2,'#68a0e0');
+  R(g,2,5,14,4,'#4880c8');R(g,1,9,16,5,'#3f74c0');R(g,0,14,18,5,'#3f74c0');
+  R(g,0,19,3,2,'#3f74c0');R(g,6,19,4,1,'#3f74c0');R(g,15,19,3,2,'#3f74c0');
+  for(let i=0;i<9;i++){R(g,3+Math.floor(i/3),5+i,1,1,'#2c5090');R(g,14-Math.floor(i/4),6+i,1,1,'#2c5090');R(g,9,10+i,1,1,'#2c5090');}
+  R(g,5,6,2,3,'#78b0e8');R(g,11,15,2,3,'#6098d8');
+  for(let i=0;i<18;i++){R(g,i,8+Math.floor(i/3),1,1,'#f0e0a8');R(g,i,14-Math.floor(i/3),1,1,'#f0e0a8');}
+  R(g,0,17,5,2,'#e89038');R(g,0,16,3,1,'#e89038');R(g,0,19,3,2,'#c06820');});}
+// bàn inox gập dựa phía sau, hai chồng ghế đẩu nhựa phía trước
+function stackSet(){return spr(18,27,g=>{
+  R(g,8,0,9,23,'#b8bcc8');R(g,9,0,7,1,'#e8ecf4');R(g,8,1,1,21,'#d8dce8');R(g,16,1,1,21,'#848898');
+  for(let i=0;i<17;i++){R(g,10+Math.floor(i*5/16),3+i,1,1,'#5a5e70');R(g,15-Math.floor(i*5/16),3+i,1,1,'#5a5e70');}
+  R(g,10,23,1,3,'#5a5e70');R(g,15,23,1,3,'#5a5e70');
+  const stack=(x,top,main,lit,dark)=>{R(g,x+1,top,6,1,lit);R(g,x,top+1,8,1,lit);R(g,x+3,top+1,2,1,dark);
+    for(let y=top+2;y<20;y+=2){R(g,x,y,8,1,main);R(g,x,y+1,8,1,dark);R(g,x,y,1,1,lit);}
+    R(g,x,20,2,4,main);R(g,x+6,20,2,4,main);R(g,x-1,23,2,3,dark);R(g,x+7,23,2,3,dark);R(g,x+3,20,2,3,dark);};
+  stack(1,7,'#d84848','#f88878','#982830');stack(9,15,'#3888d0','#80c0f0','#205890');});}
 const put=(g,s,cx,foot)=>g.drawImage(s,Math.round(cx-s.width/2),Math.round(foot-s.height+1));
 const shadow=(g,x,y,rx)=>ell(g,x,y,rx,2,'rgba(30,20,50,.3)');
 
@@ -2590,7 +2618,7 @@ function parked(col,vert){
 // hàng trên cùng có hình, để cắt phần trống phía trên
 function bbox2(a,c){let top=a.height;for(const k of [a,c]){const d=k.getContext('2d').getImageData(0,0,k.width,k.height).data;for(let i=3;i<d.length;i+=4)if(d[i]>40){top=Math.min(top,Math.floor((i>>2)/k.width));break;}}return top;}
 
-return {stallAt,traffic,parked,ride,flashPost,flashOnPole,R,ell,shade,rng,pk,spr,SHIRT,OL,T,W,H,LIP,ground,building,stool,vendor,motoSide,motoVert,tree,lamp,item,put,shadow,buildNet,drawWires,poleSpr,boxSpr,boxPos,roof,facade,txt};
+return {stallAt,traffic,parked,ride,flashPost,flashOnPole,R,ell,shade,rng,pk,spr,SHIRT,OL,T,W,H,LIP,ground,building,stool,vendor,motoSide,motoVert,motoTidy,tarpCart,stackSet,tree,lamp,item,put,shadow,buildNet,drawWires,poleSpr,boxSpr,boxPos,roof,facade,txt};
 })();
 // ================= CANVAS / SIZING =================
 const stage=document.getElementById('stage'),screen=document.getElementById('screen'),sctx=screen.getContext('2d');
@@ -3138,7 +3166,8 @@ function canNight(){return (NIGHT_TEST&&S.nightTest>0)||(S.lunch&&S.light>=1);}
 function startDay(mapId,opts){
   S.lastMap=mapId;
   // difficulty stops growing at 4 replays; after that only the amount of scrap grows
-  const m=runMap(mapId),d=m.def,rawL=Math.max(0,Math.min(8,levelOf(S.total)-d.reqLevel)),L=Math.min(4,rawL),maxItems=Math.round(d.maxItems*(1+0.06*(rawL-L)));
+  const m=runMap(mapId);if(m.hd)hdParkDay(m,S.day); // 7.7: mỗi ngày bốc lại chỗ vỉa dọc nào còn chắn
+  const d=m.def,rawL=Math.max(0,Math.min(8,levelOf(S.total)-d.reqLevel)),L=Math.min(4,rawL),maxItems=Math.round(d.maxItems*(1+0.06*(rawL-L)));
   const oz=ownYardZone(mapId,m),sp0=oz?{x:oz.hx,y:oz.hy+1}:m.spawn;
   const p={x:sp0.x,y:sp0.y,f:1,dir:'down',walk:0,moving:false,stun:0,inv:0};
   run={mapId,m,d,L,maxItems,hold:{count:0,value:0},p,t:0,time:0,phase:d.type==='sewer'?'sewer':'day',battery:d.type==='sewer'?LIGHTS[S.light].battery:0,
@@ -3305,13 +3334,14 @@ function navNext(m,fx,fy,tx,ty){
   const sx=cl(Math.floor(fx/TS),MW),sy=cl(Math.floor(fy/TS),MH);let gx=cl(Math.floor(tx/TS),MW),gy=cl(Math.floor(ty/TS),MH);
   // đi theo chân (đồ họa mới): ô xe đậu đi được, nhưng bánh xe nằm ở mép dưới ô nên không bước dọc qua mép đó
   const cart=i=>hdFoot&&m.tiles[i]===T.BIKE;
+  const tidy=i=>hdFoot&&m.hd&&m.hd.tidyAt&&m.hd.tidyAt.get(i)||0; // 7.7: chỗ để gọn thì đi dọc được, đi phía ngoài
   const ok=(x,y)=>x>=0&&y>=0&&x<MW&&y<MH&&(!SOLID.has(m.tiles[y*MW+x])||cart(y*MW+x))&&m.tiles[y*MW+x]!==T.WATER;
   if(!ok(gx,gy)){let f=false;for(const [dx,dy] of[[0,1],[0,-1],[1,0],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]])if(ok(gx+dx,gy+dy)){gx+=dx;gy+=dy;f=true;break;}if(!f)return{x:tx,y:ty};}
   const g0=gy*MW+gx,s0=sy*MW+sx;let h=0,t=0;prev[g0]=g0;q[t++]=g0;
   while(h<t){const c=q[h++];if(c===s0)break;const x=c%MW,y=(c/MW)|0;
-    for(const [dx,dy] of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(!ok(nx,ny))continue;const n=ny*MW+nx;if(prev[n]>=0||(dy&&cart(Math.min(c,n))))continue;prev[n]=c;q[t++]=n;}}
+    for(const [dx,dy] of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(!ok(nx,ny))continue;const n=ny*MW+nx;if(prev[n]>=0||(dy&&cart(Math.min(c,n))&&!tidy(Math.min(c,n))))continue;prev[n]=c;q[t++]=n;}}
   if(prev[s0]<0)return{x:tx,y:ty};
-  const cen=i=>{const x=(i%MW)*TS+8,y=((i/MW)|0)*TS;return{x,y:y+(!hdFoot||boxFree(m,x,y+11,3,3)?11:9)};};
+  const cen=i=>{const x=(i%MW)*TS+8+4*tidy(i),y=((i/MW)|0)*TS;return{x,y:y+(!hdFoot||boxFree(m,x,y+11,3,3)?11:9)};};
   let n=prev[s0],best=n;
   for(let k=0;k<4;k++){const c=cen(n);if(lineClear(m,fx,fy,c.x,c.y))best=n;const nn=prev[n];if(nn===n)break;n=nn;}
   return n===g0&&lineClear(m,fx,fy,tx,ty)?{x:tx,y:ty}:cen(best);
@@ -5410,6 +5440,48 @@ function thickImg(img){
 // vẽ một hình ở toạ độ hình (x,y là góc trên trái), thick=true thì thêm viền
 function drawAt(g,img,x,y,thick){if(thick)g.drawImage(thickImg(img),x-1,y-1,img.width+2,img.height+2);else g.drawImage(img,x,y);}
 const putAt=(g,img,cx,foot,thick)=>drawAt(g,img,Math.round(cx-img.width/2),Math.round(foot-img.height+1),thick);
+// 7.7: chỗ xe đậu chắn giữa đoạn vỉa dọc (hai đầu còn đường đi) mỗi ngày bốc lại: một số vẫn chắn, còn lại để gọn sát nhà
+const HD_PARK_BLOCK=8; // số chỗ còn chắn mỗi ngày
+const HD_PARK_W=8;     // đồ để gọn chặn nửa ô phía nhà (toạ độ game)
+// mép trái, mép phải phần có nét của một hình
+function hdSpan(img){const d=img.getContext('2d').getImageData(0,0,img.width,img.height).data;let a=img.width,b=0;
+  for(let i=3;i<d.length;i+=4)if(d[i]>200){const x=(i>>2)%img.width;if(x<a)a=x;if(x>b)b=x;}return [a,b];}
+// vòng được phía trong vỉa (qua đất trống, hẻm) trong vài bước thì chỗ đó không ép ai xuống đường, để nguyên
+function hdParkBypass(open,at,x,y,y1){
+  const q=[[x,y-1,0]],seen=new Set([(y-1)*MW+x]);
+  while(q.length){const [cx,cy,d]=q.shift();if(cx===x&&cy===y1+1)return d<=4;
+    for(const [dx,dy] of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+dx,ny=cy+dy,i=ny*MW+nx;
+      if(nx<0||ny<0||nx>=MW||ny>=MH||seen.has(i)||!open(at(nx,ny))||Math.abs(nx-x)>5||ny<y-5||ny>y1+5)continue;seen.add(i);q.push([nx,ny,d+1]);}}
+  return false;
+}
+// gom các chỗ vỉa dọc chắn đường, dựng sẵn hai dáng (chắn như cũ, để gọn) cho từng ô
+function hdParkSpots(m,parkAt){
+  const at=(x,y)=>m.tiles[y*MW+x],open=t=>t===T.WALK||t===T.ALLEY||t===T.GRASS||t===T.PLAZA,seen=new Set(),spots=[];
+  for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++){
+    if(at(x,y)!==T.BIKE||m.hWalk.has(y)||seen.has(y*MW+x))continue;
+    let y1=y;while(at(x,y1+1)===T.BIKE)y1++;for(let k=y;k<=y1;k++)seen.add(k*MW+x);
+    const road=at(x+1,y)===T.ROAD?1:at(x-1,y)===T.ROAD?-1:0;
+    if(!road||!open(at(x,y-1))||!open(at(x,y1+1))||hdParkBypass(open,at,x,y,y1))continue;
+    const tiles=[];
+    for(let k=y;k<=y1;k++){const e=parkAt.get(k*MW+x),img=e.kind<0?HD.motoTidy(e.col):e.kind===2?HD.stackSet():HD.tarpCart();
+      const tuck=at(x-road,k)===T.BUILD?(e.kind<0?3:4):0,[a,b]=hdSpan(img); // sát tường thì lấn vào tường vài nét, đầu hẻm thì đứng ở mép trong
+      const edge=(road>0?x:x+1)*TS;
+      tiles.push({i:k*MW+x,x,y:k,q:e.q,b:e.b,full:{img:e.q.img,x:e.q.x,x0:e.b.x0,x1:e.b.x1},
+        tidy:{img,x:road>0?x*HD.T-tuck-a+img.width/2:(x+1)*HD.T+tuck-b-1+img.width/2,
+          x0:road>0?edge:edge-HD_PARK_W,x1:road>0?edge+HD_PARK_W:edge}});}
+    spots.push({x,y,len:tiles.length,road,tiles,tidy:false});
+  }
+  return spots;
+}
+// đầu ngày: bốc chỗ nào còn chắn theo số ngày. Chơi lại cùng ngày thì y nguyên
+function hdParkDay(m,day,keep=HD_PARK_BLOCK){
+  const P=m.hd&&m.hd.park;if(!P||!P.length)return;
+  const rnd=HD.rng((m.def.seed*131+day*7919+17)|0),idx=P.map((s,i)=>i);
+  for(let i=idx.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]];}
+  const full=new Set(idx.slice(0,keep));m.hd.tidyAt=new Map();
+  P.forEach((s,i)=>{s.tidy=!full.has(i);
+    for(const t of s.tiles){const v=s.tidy?t.tidy:t.full;t.q.img=v.img;t.q.x=v.x;t.b.x0=v.x0;t.b.x1=v.x1;t.b.tidy=s.tidy?s.road:0;if(s.tidy)m.hd.tidyAt.set(t.i,s.road);}});
+}
 function renderHD(m){
   const M={under:m.under,tiles:m.tiles,orient:m.orient,hWalk:[...m.hWalk],vWalk:[...m.vWalk],buildings:m.buildings,lamps:m.lamps};
   const mk=()=>{const c=document.createElement('canvas');c.width=HD.W;c.height=HD.H;return c;};
@@ -5424,6 +5496,7 @@ function renderHD(m){
   const tr=HD.rng(m.def.seed+909),deck=cards=>{let d=[];return()=>{if(!d.length){d=cards.slice();for(let i=d.length-1;i>0;i--){const j=Math.floor(tr()*(i+1));[d[i],d[j]]=[d[j],d[i]];}}return d.pop();};};
   const treeKind=deck([0,1,2,3]),treeLime=deck([1,1,1,1,1,2,2,2,2,0,0,0]),SHADE=[12,15,15,11];
   const add=(img,x,foot,sh)=>{const p={img,x,y:foot,sh};props.push(p);return p;};
+  const parkAt=new Map();
   // chân cột, cây, hộp: chặn từ ngay trước gốc tới mép dưới ô (toạ độ game)
   const block=(x,foot,half)=>blocks.push({x0:(x-half)/HDK,x1:(x+half)/HDK,y0:(foot-5)/HDK,y1:(Math.floor(foot/T24)*T24+T24)/HDK});
   // Chợ: hàng rong cồng kềnh đứng sát cột đèn hoặc sạp thì đổi thành xe máy dựng cho khỏi đè hình. Ô vẫn chặn như cũ
@@ -5431,9 +5504,9 @@ function renderHD(m){
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const t=M.tiles[y*MW+x],X=x*T24+T24/2,F=y*T24+T24-3;
     if(t===T.TREE){const k=treeKind(),v=treeLime(),q=add(HD.tree(k,v,x*31+y),X,F,SHADE[k]);q.fade=true;q.tree=[k,v];block(X,F,8);}
     if(t===T.BIKE){let h=Math.imul(x*73856093^y*19349663^m.def.seed,2654435761)>>>0;h=(h^(h>>>15))>>>0;const col=HD.pk(['#d84848','#3868b8','#282838','#f0ece0','#e89838'],r);
-      const cart=h%100<45&&!crowded(x,y),img=cart?HD.vendor((h>>>8)%4):HD.parked(col,m.hWalk.has(y));add(img,X,F,10).fade=true; // Tí đi sau thì xe mờ đi như tán cây, khỏi mất hút
+      const cart=h%100<45&&!crowded(x,y),img=cart?HD.vendor((h>>>8)%4):HD.parked(col,m.hWalk.has(y)),q=add(img,X,F,10);q.fade=true; // Tí đi sau thì xe mờ đi như tán cây, khỏi mất hút
       // 7.61: xe đậu chỉ chặn ở bánh, đi khuất phía sau được. Vùng chặn không rộng quá ô nên không chỗ nào bị chặn thêm
-      block(X,F,!cart&&m.hWalk.has(y)?8:12);blocks[blocks.length-1].cart=true;}}
+      block(X,F,!cart&&m.hWalk.has(y)?8:12);const b=blocks[blocks.length-1];b.cart=true;parkAt.set(y*MW+x,{q,b,col,kind:cart?(h>>>8)%4:-1});}}
   for(const s of m.stalls){const img=HD.stallAt(m.def.stallLook,s);for(let k=0;k<s.w;k++)add(img,(s.x+k)*T24+T24/2,(s.y+1)*T24-2,12);}
 
   const bulbs=[];
@@ -5469,7 +5542,8 @@ function renderHD(m){
     }
   }
   const dep=m.buildings.find(b=>b.type==='depot');
-  return {layer,over,night,winLights,emit,spills,halos,bulbs,props,blocks,flashes,net,depot:dep&&dep._depot};
+  const park=hdParkSpots(m,parkAt);
+  return {layer,over,night,winLights,emit,spills,halos,bulbs,props,blocks,flashes,net,park,depot:dep&&dep._depot};
 }
 
 // ---- va chạm chân cột, cây, xe đậu
@@ -5482,9 +5556,22 @@ function hdSlide(m,p,dx,dy,sp,w=4){
     const up=p.y-b.y0,down=b.y1-(p.y-w);let d=0;
     if(up<=11&&boxFree(m,p.x+mx,b.y0-.1,w,w))d=-Math.min(sp,up+.1);else if(down<=4&&boxFree(m,p.x+mx,b.y1+w+.1,w,w))d=Math.min(sp,down+.1);
     if(d&&boxFree(m,p.x,p.y+d,w,w)){p.y+=d;return Math.abs(d);}
-  }else{const b=hdBlockAt(m,p.x,p.y+my,w,w);if(!b)return 0;
+  }else{const b=hdBlockAt(m,p.x,p.y+my,w,w);if(!b||b.tidy)return hdTidySlide(m,p,my,sp,w);
     const L=p.x+w-b.x0,Rr=b.x1-(p.x-w);
     for(const [s,n] of (L<Rr?[[-1,L],[1,Rr]]:[[1,Rr],[-1,L]]))if(n<=9.5&&boxFree(m,p.x+s*(n+.1),p.y+my,w,w)){const st=s*Math.min(sp,n+.1);if(boxFree(m,p.x+st,p.y,w,w)){p.x+=st;return Math.abs(st);}break;}
+  }
+  return 0;
+}
+// 7.7: vướng đồ để gọn (hoặc góc nhà ngay cạnh nó) thì chỉ lách ra phía đường, không đẩy vào hốc phía nhà
+function hdTidySlide(m,p,my,sp,w){
+  const yy=p.y+my;
+  for(const b of m.hd.blocks){if(!b.tidy)continue;
+    const row=Math.floor(b.y0/TS)*TS;if(yy<row-1||yy-w>row+TS+1)continue;
+    const goal=b.tidy>0?b.x1+w+.1:b.x0-w-.1,d=(goal-p.x)*b.tidy;
+    if(d<=0||d>18||!boxFree(m,goal,yy,w,w))continue;
+    const st=b.tidy*Math.min(sp,d);if(!boxFree(m,p.x+st,p.y,w,w))continue;
+    p.x+=st;let r=Math.abs(st);if(boxFree(m,p.x,p.y+my,w,w)){p.y+=my;r+=Math.abs(my);} // ép chéo về phía đồ thì mỗi khung bước ngang vào lại trước, nên lách ra xong phải đi luôn bước dọc
+    return r;
   }
   return 0;
 }
