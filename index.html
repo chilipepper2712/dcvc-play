@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"></head><body style="margin:0;height:100vh;height:100dvh"><title>Đế Chế Ve Chai, đồ họa mới bản 7.74</title>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"></head><body style="margin:0;height:100vh;height:100dvh"><title>Đế Chế Ve Chai, đồ họa mới bản 7.75</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;900&display=swap" rel="stylesheet">
@@ -39,6 +39,8 @@ body{background:var(--page);color:var(--text);font-family:var(--font);overflow:h
 .toast{display:flex;align-items:center;gap:8px;padding:5px 10px 5px 6px;font-size:13px;font-weight:700;animation:tin .25s ease-out}
 .toast img{width:32px;height:32px;image-rendering:pixelated;background:#2e2c52;border-radius:3px}
 .toast b{color:var(--orange)}
+.toast.mini{gap:5px;padding:2px 8px 2px 3px;font-size:11px;border-width:2px;border-radius:5px;white-space:nowrap;opacity:.88;box-shadow:0 0 0 1px var(--line),2px 2px 0 1px rgba(0,0,0,.4)}
+.toast.mini img{width:20px;height:20px}
 .toast.out{opacity:0;transition:opacity .4s}
 @keyframes tin{from{transform:translateX(20px);opacity:0}to{transform:none;opacity:1}}
 #hint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);transform:translateX(-50%);padding:6px 12px;font-size:13px;font-weight:700;max-width:92%;text-align:center;pointer-events:none}
@@ -384,7 +386,7 @@ const MAPS={
   cong:{id:'cong',name:'Cống Ngầm',type:'sewer',seed:4242,reqLevel:4,needLight:1,
     desc:'Tối om, không có ngày đêm. Đồ hiếm nhiều. Pin đèn là đồng hồ, hết pin thì rơi mất nửa xe.',
     items:[['can',15],['iron',30],['copper',32],['chip',23]],maxItems:22,water:12,
-    critters:L=>2+L,crocs:L=>2+Math.floor(L/2),drainMul:L=>1+0.15*L,peds:()=>0},
+    critters:L=>2+Math.floor(L/2),crocs:L=>2+Math.floor(L/2),drainMul:L=>1+0.08*L,peds:()=>0},
   ctr:{id:'ctr',name:'Công Trường',type:'city',style:'site',seed:777,reqLevel:5,needGear:'gloves',yardCost:1200,piles:0.09,lotPiles:0.08,
     desc:'Sắt với đồng nhiều. Bảo vệ thấy là đuổi, đồ rơi từ giàn giáo, vật liệu chất đầy lối đi, xe ben lùi ra cổng.',
     roadRows:[7,22],roadCols:[12,34],lotEmpty:0.5,trees:0,bikes:0.05,walkStalls:0,plaza:false,
@@ -2738,7 +2740,8 @@ const GFX_KEY='vechai_gfx',gfx={zoom:ZOOM_DEF,clouds:true,fps:false};
 // máy đang giữ 110% từ bản cũ (có thể chỉ do bật tắt mục khác mà lưu theo) thì nhận mặc định mới một lần. Chọn lại 110% sau đó thì giữ
 try{const o=JSON.parse(localStorage.getItem(GFX_KEY)||'{}');if(o.zoom===1.1&&!o.zv)delete o.zoom;Object.assign(gfx,o);}catch(e){}
 function gfxSet(k,v){gfx[k]=v;gfx.zv=2;try{localStorage.setItem(GFX_KEY,JSON.stringify(gfx));}catch(e){}}
-const zoomK=()=>ZOOMS.includes(gfx.zoom)?gfx.zoom:ZOOM_DEF;
+// 7.75: dưới Cống tối đa 110% (125% làm vùng nhìn hẹp thêm 22%, Vương thấy khó). Người chơi chọn 100% thì giữ 100%
+const zoomK=()=>{const z=ZOOMS.includes(gfx.zoom)?gfx.zoom:ZOOM_DEF;return run&&run.d&&run.d.type==='sewer'?Math.min(z,1.1):z;};
 function resize(){
   DPR=Math.min(window.devicePixelRatio||1,3);
   const cw=Math.max(1,Math.round(stage.clientWidth*DPR)),ch=Math.max(1,Math.round(stage.clientHeight*DPR));
@@ -2859,11 +2862,11 @@ const atVeh=v=>()=>{const H=v.lane.o==='h',k=v.kind;
 let bannerT=null;
 function banner(t,ms){const b=document.getElementById('banner');b.textContent=t;b.classList.add('show');clearTimeout(bannerT);bannerT=setTimeout(()=>b.classList.remove('show'),ms||2800);}
 const toastsEl=document.getElementById('toasts');
-function toast(img,html){
-  const d=document.createElement('div');d.className='toast win';
+function toast(img,html,mini){
+  const d=document.createElement('div');d.className='toast win'+(mini?' mini':'');
   d.innerHTML=(img?`<img alt="" src="${img}">`:'')+`<span>${html}</span>`;
-  toastsEl.prepend(d);while(toastsEl.children.length>3)toastsEl.lastChild.remove();
-  setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),450);},2600);
+  toastsEl.prepend(d);while(toastsEl.children.length>(mini?2:3))toastsEl.lastChild.remove();
+  setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),450);},mini?1700:2600);
 }
 const petName=()=>S.pet?S.pet.name:'';
 const petAdult=()=>!!S.pet&&S.pet.days>=PET_ADULT_DAYS;
@@ -2894,7 +2897,7 @@ function collect(it,who,bag){
   if(!who&&ITEMS[it.type].rare&&Math.random()<0.5)psay(pick(['Ồ! Đồ xịn!','Trúng mánh rồi!']),2,2);
   const label=itemLabel(it),rare=ITEMS[it.type].rare;
   float(it.x,it.y-10,(who?who+' '+TR('tha về:')+' ':'+')+(who?label+' +'+val:val+' '+label),rare?'#f0a040':it.brand?'#58c0f0':'#f4f1e6');
-  if(rare||it.brand)toast(iconURL(itemSpr(it.type),2),`Nhặt được <b>${esc(label)}</b>${it.kg>=0.2?' '+fmtKg(it.kg):''} +${fmt(val)}đ`);
+  if(rare||it.brand)toast(iconURL(itemSpr(it.type),2),`<b>${esc(label)}</b> +${fmt(val)}đ`,true);
   sfx(rare?'rare':'pick');
 }
 
@@ -5189,6 +5192,8 @@ function drawLonEmbers(g,r,time){
 function lonTestBtn(){return RAIN_TEST?`<div class="row" style="justify-content:flex-start;margin:0 0 8px"><button class="btn quiet" data-act="lonTest">Test ma lon (đêm tới ngay): ${S.lonTest?'BẬT':'TẮT'}</button></div>`:'';}
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 let dImg=null;
+// đèn dọc lối trong Cống: r là bán kính (px game), f là độ tối còn lại ở lõi (nhỏ hơn = sáng hơn). 7.75: sáng hơn bản 7.74 (r 30, f 0.42)
+const SW_LAMP={r:44,f:0.30};
 function renderDarkness(lights,dark){
   if(!dImg||dImg.width!==VW||dImg.height!==VH)dImg=dctx.createImageData(VW,VH);
   if(!dImg||!dImg.data||dImg.data.length<VW*VH*4)return;
@@ -5229,7 +5234,7 @@ function drawLighting(g,camX,camY){
   const lights=[{x:r.p.x-camX,y:r.p.y-8-camY,r:rad}];
   if(r.d.type==='city'){if(hdOn())for(const q of r.m.hd.flashes)if(flashOn(q))lights.push({x:q.lens.x/HDK-camX,y:q.lens.y/HDK-camY,r:8});
     for(const lp of r.m.lamps)if(!lampOff(lp,r)&&!(hdOn()&&lp.hdOff))lights.push({x:lp.x+4-camX,y:lp.y+6-camY,r:32});for(const w of (hdOn()?r.m.hd.winLights:r.m.winLights))lights.push({x:w.x-camX,y:w.y-camY,r:w.r,f:w.f});}
-  if(r.d.type==='sewer')for(const lp of r.m.dimLamps)lights.push({x:lp.x-camX,y:lp.y-camY,r:30,f:0.42});
+  if(r.d.type==='sewer')for(const lp of r.m.dimLamps)lights.push({x:lp.x-camX,y:lp.y-camY,r:SW_LAMP.r,f:SW_LAMP.f});
   lights.push({x:r.m.glow.x-camX,y:r.m.glow.y-camY,r:r.d.type==='sewer'?44+Math.sin(r.time*3)*3:40});
   const nl=hdOn()&&r.d.type!=='sewer'; // Xóm Trọ đồ họa mới: bản đồ sáng ở p6k. Map cũ, ngập: lớp tối cũ. 7.74: cống đồ họa mới vẫn dùng lớp tối cũ (nlDraw viết cho ngày đêm, cống tối cả ngày nên mất bóng tối)
   if(nl)nlDraw(g,camX,camY,r,rad);else{renderDarkness(lights,dark);g.drawImage(dbuf,0,0);}
@@ -6881,7 +6886,7 @@ function hdShore(g,camX,camY){const C=FW_C[FW],t=run.time,m=run.m;
     g.restore();
     for(let s=0;s<3;s++){const w=Math.sin(t*2.6-(tx*3+s)*.8);g.fillStyle=C.l;g.fillRect(X+s*8,Y+(w>.45?1:0),8,1);if(w<-.7){g.fillStyle=C.g;g.fillRect(X+s*8+1,Y+5,5,1);}}}});}
 function hdFlood(g,camX,camY){hdLayer(g,hdFloodLayer(run.m),camX,camY);g.save();g.translate(-camX,-camY);hdFlow(g,camX,camY);hdShore(g,camX,camY);hdRings(g,camX,camY);g.restore();}
-function waterline(g,x,y,w){const C=FW_C[FW],b=Math.floor(run.time*2+x)%2;g.fillStyle=C.d;wRect(g,x-w,y+1,w*2,2);g.fillStyle=C.l;wRect(g,x-w-1-b,y,w*2+2+b*2,1);wRect(g,x-w-5-b,y+3,4,1);wRect(g,x+w+2+b,y+2,3,1);}
+function waterline(g,x,y,w,sm){const C=FW_C[FW],b=Math.floor(run.time*2+x)%2;g.fillStyle=C.d;wRect(g,x-w,y+1,w*2,2);g.fillStyle=C.l;wRect(g,x-w-1-b,y,w*2+2+b*2,1);if(!sm){wRect(g,x-w-5-b,y+3,4,1);wRect(g,x+w+2+b,y+2,3,1);}}
 // chìm phần dưới: vẽ hình tới mặt nước rồi kẻ vệt
 function sunk(g,img,x,y,footY,cut,thick,hw){g.save();g.beginPath();g.rect(x-4,y-8,img.width+8,footY-cut-y+8);g.clip();drawAt(g,img,x,y,thick);g.restore();if(hw)waterline(g,Math.round(x+img.width/2),footY-cut,hw);}
 function hdSunkProp(g,q){const img=q.img,x=Math.round(q.x-img.width/2),y=Math.round(q.y+1-img.height+1),foot=q.y+2,cut=Math.min(11,Math.max(7,Math.round(img.height*.3)));
@@ -7035,31 +7040,39 @@ function crcClip(g,px,py){const cut=[];for(let tx=Math.floor((px-48)/24);tx<=Mat
 function crcPose(c){const s=dogTrack(c),p=run.p,chase=c.cd<=0&&p.inv<=0&&Math.hypot(p.x-c.x,p.y-c.y)<70;
   const view=s.dir==='down'?'front':s.dir==='up'?'back':'side',left=s.dir==='left',t=run.time+s.ph;
   return{view,left,chase,moving:s.moving,t};}
+// 7.75: dưới Cống cá sấu thu còn 50% cho vừa mương một ô (Vương, 06/12). Xóm Trọ giữ cỡ cũ. Chỉ là hình, tầm rượt và hitbox không đổi
+const crcHalfMemo=new WeakMap();
+function crcHalf(img){let h=crcHalfMemo.get(img);if(h)return h;
+  h=document.createElement('canvas');h.width=img.width>>1;h.height=img.height>>1;const g=h.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+  g.drawImage(img,0,0,h.width,h.height);const im=g.getImageData(0,0,h.width,h.height),d=im.data;
+  for(let i=3;i<d.length;i+=4)d[i]=d[i]>=110?255:0;g.putImageData(im,0,0);crcHalfMemo.set(img,h);return h;}
+const crcK=()=>run&&run.d&&run.d.type==='sewer'?0.5:1;
 function hdCroc(g,c){
-  const q=crcPose(c),px=snapA(c.x),py=snapA(c.y),t=q.t;c.pose=q;const sp=q.moving?9:2.2;
+  const q=crcPose(c),px=snapA(c.x),py=snapA(c.y),t=q.t,K=crcK(),sc=v=>K===1?v:Math.round(v*K),O=K===1?20:10;c.pose=q;const sp=q.moving?9:2.2;
   const sway=Math.round(Math.sin(t*sp)*(q.moving?2:1)),bob=ph=>Math.sin(t*sp*.7+ph)>.45?1:0,blink=!q.chase&&(t%3.7)<.13?1:0;
   const gape=q.chase?(Math.floor(t*4)%2?2:1):0;
   inArt(g,()=>{
     g.save();crcClip(g,px,py);
     const under=q.view==='side'?crcUnderSide(sway):crcUnderFB(q.view==='front',sway);
-    g.fillStyle=CRC.u;for(const [x,y,w,h] of under)wRect(g,px+(q.view==='side'&&q.left?-x-w:x),py+y,w,h);
+    g.fillStyle=CRC.u;for(let [x,y,w,h] of under){if(K!==1){x=sc(x);y=sc(y);w=Math.max(1,sc(w));h=Math.max(1,sc(h));}wRect(g,px+(q.view==='side'&&q.left?-x-w:x),py+y,w,h);}
     // mảnh: [hình, x, mực nước y, nhún, nửa rộng gợn]. Mảnh xa vẽ trước
     let L;
     if(q.view==='side')L=[[crcTail(),-22,sway>0?1:0,bob(3),4],[crcBack(),-7,0,bob(2),9],[crcEyeS(blink),9,0,bob(1)&&!q.chase?1:0,4],[gape?crcJaw(gape):crcSnout(),gape?19:21,gape?1:0,gape?0:bob(0),gape?5:3]];
     else if(q.view==='front')L=[[crcTip(),sway,-20,bob(4),2],[crcPair(4),sway>>1,-14,bob(3),4],[crcPair(5),0,-8,bob(2),5],[crcEyesFB(1,blink),0,0,0,8],gape?[crcJawF(gape),0,12,0,5]:[crcNoseF(),0,9,bob(0),3]];
     else L=[[crcNoseB(),0,-19,bob(0),3],[crcEyesFB(0,0),0,-11,0,8],[crcPair(5),0,-3,bob(2),5],[crcPair(4),sway>>1,4,bob(3),4],[crcTip(),sway,11,bob(4),2]];
-    for(const [img,x,y,b,hw] of L){const X=px+(q.view==='side'&&q.left?-x:x),Y=py+y;
-      g.save();g.beginPath();g.rect(X-22,Y-30,44,32);g.clip();
-      if(q.view==='side'&&q.left){g.translate(X,0);g.scale(-1,1);drawAt(g,img,-20,Y-20+b,true);}else drawAt(g,img,X-20,Y-20+b,true);
-      g.restore();waterline(g,X,Y+1,hw);}
+    for(const [img0,x,y,b0,hw0] of L){const xs=sc(x),X=px+(q.view==='side'&&q.left?-xs:xs),Y=py+sc(y),b=K===1?b0:(b0?1:0),hw=K===1?hw0:Math.max(1,sc(hw0)),img=K===1?img0:crcHalf(img0),R=22*K;
+      g.save();g.beginPath();g.rect(X-R,Y-30*K,R*2,32*K);g.clip();
+      if(q.view==='side'&&q.left){g.translate(X,0);g.scale(-1,1);drawAt(g,img,-O,Y-O+b,true);}else drawAt(g,img,X-O,Y-O+b,true);
+      g.restore();waterline(g,X,Y+1,hw,K!==1);}
     if(q.moving){const k=Math.floor(t*8)%3,C=FW_C[FW];g.fillStyle=C.l;
-      if(q.view==='side'){const f=q.left?-1:1;for(const e of [[-30-k*3,0,5],[-34+k*2,4,4],[-26-k*2,7,3]])wRect(g,px+f*e[0]-(e[2]>>1),py+e[1],e[2],1);}
-      else{const d=q.view==='front'?-1:1,y=q.view==='front'?-26:16;for(const s of [-1,1]){wRect(g,px+s*(4+k*2)-2,py+y+d*k*2,4,1);wRect(g,px+s*(8+k)-2,py+y-d*4+d*k,3,1);}}}
+      if(q.view==='side'){const f=q.left?-1:1;for(const e of [[-30-k*3,0,5],[-34+k*2,4,4],[-26-k*2,7,3]])wRect(g,px+f*sc(e[0])-(e[2]>>1),py+sc(e[1]),Math.max(1,sc(e[2])),1);}
+      else{const d=q.view==='front'?-1:1,y=q.view==='front'?-26:16;for(const s of [-1,1]){wRect(g,px+s*sc(4+k*2)-2,py+sc(y)+d*sc(k*2),4,1);wRect(g,px+s*sc(8+k)-2,py+sc(y)-d*sc(4)+d*sc(k),3,1);}}}
     g.restore();
   });
 }
 // mắt vàng trong tối: toạ độ pixel hình tính từ vị trí con vật. Nhìn sau không thấy mắt
 function hdCrocEyes(c){const q=c.pose;if(!q||q.view==='back')return[];
+  if(crcK()!==1)return q.view==='front'?[[-3,-2,1],[2,-2,1]]:[[q.left?-5:4,-2,1]];
   if(q.view==='front')return[[-6,-3,1],[5,-3,1]];return[[q.left?-11:9,-3,2]];}
 // ---- NÚT TẠM "Test cá sấu": bật là ép ngập và kéo cá sấu lại gần chỗ xuất phát ở Xóm Trọ. Duyệt xong thì CROC_TEST=false
 const CROC_TEST=true;
