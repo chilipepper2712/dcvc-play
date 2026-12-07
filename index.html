@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"></head><body style="margin:0;height:100vh;height:100dvh"><title>Đế Chế Ve Chai, đồ họa mới bản 7.76</title>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"></head><body style="margin:0;height:100vh;height:100dvh"><title>Đế Chế Ve Chai, đồ họa mới bản 7.77</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;900&display=swap" rel="stylesheet">
@@ -1930,10 +1930,8 @@ function ground(g,M){
       const base=['#66a08f','#5e9686','#558b7d','#4d8174'][Math.min(3,dep)];
       R(g,X,Y,T,T,base);
       // vệt sáng chéo rất nhạt, tính theo toạ độ cả bản đồ để liền qua các ô
-      for(let yy=0;yy<T;yy+=3){const wx=(X+yy*2+Y*3)%46;if(wx<9)R(g,X+Math.min(T-3,Math.max(0,wx*2-4)),Y+yy,6,1,'rgba(175,205,160,.2)');}
-      const nr=2+(r()<.5?1:0);
-      for(let k=0;k<nr;k++){const rx=X+2+Math.floor(r()*13),ry=Y+4+Math.floor(r()*(T-8)),w=5+Math.floor(r()*5);
-        R(g,rx,ry,w,1,'#98c4ad');R(g,rx-2,ry+1,3,1,'#98c4ad');R(g,rx+w-1,ry+1,3,1,'#98c4ad');R(g,rx+1,ry+2,w-2,1,'#3f6e5f');}
+      // 7.77: gợn sóng không còn vẽ cứng vào nền. Sóng chạy vẽ ở hdCanalFlow (p5e_v9), nên chỉ giữ lại hai lần gọi r() để các ô sau giữ nguyên hạt giống
+      r();r();
       if(r()<.4)R(g,X+2+Math.floor(r()*18),Y+3+Math.floor(r()*17),1,1,'#e6f2dc');
       if(r()<.12){const ax=X+3+Math.floor(r()*14),ay=Y+5+Math.floor(r()*13);R(g,ax,ay,4,2,'#6f9a58');R(g,ax+1,ay-1,2,1,'#86b06a');R(g,ax+2,ay+2,1,1,'#4f7a42');}
       if(top){ // kè đá, mặt hướng về phía mình
@@ -2189,7 +2187,17 @@ function buildNet(M,canal){
   const at=(c,r)=>(c<0||r<0||c>47||r>31)?-1:M.tiles[r*48+c];
   const get=(c,r)=>{const k=c+','+r;if(!poles.has(k)){
       const vert=[9,23,37].includes(c)?19:[12,26,40].includes(c)?5:12; // đứng sát mép đường
-      poles.set(k,{k,c,r,x:c*T+vert,y:r*T+T-4,deg:0,box:false,drops:[],lamp:M.lamps.some(l=>l.tx===c&&l.ty===r)});}
+      let px=c*T+vert,py=r*T+T-4;
+      // 7.76: lưới đường mỗi khu một khác. Cột rơi trúng ô đường thì dời về ô vỉa hè gần nhất, đứng sát mép đường
+      {const tx=Math.floor(px/T),ty=Math.floor(py/T);
+        if(at(tx,ty)===1){let best=null;
+          for(let R=1;R<=4&&!best;R++)for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){
+            if(Math.max(Math.abs(dx),Math.abs(dy))!==R||at(tx+dx,ty+dy)!==2)continue;
+            const d=Math.abs(dx)+Math.abs(dy)*1.2;if(!best||d<best.d)best={d,dx,dy};}
+          if(best){const wx=tx+best.dx,wy=ty+best.dy;
+            if(best.dx)px=wx*T+(best.dx<0?T-5:5);
+            if(best.dy)py=wy*T+(best.dy<0?T-4:9);}}}
+      poles.set(k,{k,c,r,x:px,y:py,deg:0,box:false,drops:[],lamp:M.lamps.some(l=>l.tx===c&&l.ty===r)});}
     return poles.get(k);};
   for(const L of LINES){
     if(dead(L.row))continue;
@@ -3212,7 +3220,9 @@ function petDown(){const pt=run.pet;pt.state='down';pt.down=DOWN_TIME+2;pt.rescu
 function updatePet(dt){
   const r=run,p=r.p,pt=r.pet;if(!pt)return;
   // ngày ngập (đồ họa mới) chó bơi theo ghe và vẫn tha đồ, bỏ vô thuyền
-  const swim=!!(r.flood&&hdOn()),bag=p.boat?r.hold:S.cargo,cap=p.boat?boatCap()-bagSlots():VEHICLES[S.veh].cap,gap=swim?(p.dir==='side'?(boatLv()>=3?28:23):17):14;
+  // 7.76: Bờ Kênh ngày thường (đồ họa mới) chó cũng bơi theo ghe, lượm đồ dưới nước lẫn trên bờ như ngày ngập
+  const wade=!!(hdOn()&&r.d.canal&&!r.flood),inW=wade&&(tileAt(r.m,pt.x,pt.y)===T.WATER||tileAt(r.m,pt.x,pt.y-3)===T.WATER);pt.wet=inW;
+  const swim=!!(r.flood&&hdOn())||(wade&&(p.boat||inW)),bag=p.boat?r.hold:S.cargo,cap=p.boat?boatCap()-bagSlots():VEHICLES[S.veh].cap,gap=swim?(p.dir==='side'?(boatLv()>=3?28:23):17):14;
   if(pt.state==='down'){
     pt.down-=dt;const d=Math.hypot(p.x-pt.x,p.y-pt.y);
     if(d<15&&p.stun<=0){pt.rescueT+=dt;if(pt.rescueT>=RESCUE_TIME){pt.state='follow';pt.inv=15;pt.rescueT=0;sfx('rescue');float(pt.x,pt.y-16,`Cứu được ${petName()}!`,'#78e098');}}
@@ -3221,7 +3231,7 @@ function updatePet(dt){
     return;
   }
   pt.inv-=dt;pt.guardCd-=dt;pt.fetchCd-=dt;pt.sniffCd-=dt;
-  if(p.boat&&!swim){if(pt.carry){pt.carry=null;}pt.state='follow';pt.x=p.x-p.f*7;pt.y=p.y+1;pt.f=p.f;pt.moving=false;return;}
+  if(p.boat&&!swim&&!wade){if(pt.carry){pt.carry=null;}pt.state='follow';pt.x=p.x-p.f*7;pt.y=p.y+1;pt.f=p.f;pt.moving=false;return;}
   const sp=swim?BOATS[boatLv()||1].speed*1.18:Math.max(62,VEHICLES[S.veh].speed*1.12);
   let tx=p.x-p.f*gap,ty=p.y+2;
   if(pt.state==='fetch'){
@@ -3242,7 +3252,7 @@ function updatePet(dt){
   if(pt.state==='follow'){
     if(pt.fetchCd<=0){
       pt.fetchCd=1.5;
-      if(bag.count<cap){let best=null,bd=72;for(const it of r.items){if(it.z>0||it.float||(it.petSkip&&it.petSkip>r.time))continue;const d=Math.hypot(it.x-pt.x,it.y-pt.y);if(d<bd){bd=d;best=it;}}if(best){pt.state='fetch';pt.target=best;pt.fetchT=0;}}
+      if(bag.count<cap){let best=null,bd=72;for(const it of r.items){if(it.z>0||(it.float&&!wade)||(it.petSkip&&it.petSkip>r.time))continue;const d=Math.hypot(it.x-pt.x,it.y-pt.y);if(d<bd){bd=d;best=it;}}if(best){pt.state='fetch';pt.target=best;pt.fetchT=0;}}
     }
     if(pt.sniffCd<=0){
       pt.sniffCd=4;let best=null,bd=240;
@@ -3251,17 +3261,20 @@ function updatePet(dt){
     }
   }
   // chỗ đứng sau lưng Tí mà vướng gốc xe, cột thì đứng ngang hàng Tí
+  // được phép bơi: đang ở dưới nước, người chơi đang trên ghe, hoặc món cần lượm nằm dưới nước
+  const allowW=wade&&(p.boat||inW||tileAt(r.m,tx,ty)===T.WATER);navSwim=passWater=allowW;
   if(hdOn()&&pt.state==='follow'){hdFoot=true;if(!boxFree(r.m,tx,ty,3,3))ty=p.y;hdFoot=false;}
   const vx=tx-pt.x,vy=ty-pt.y,l=Math.hypot(vx,vy);
-  if(l>(swim&&pt.state==='follow'?130:220)){pt.x=p.x-p.f*gap;pt.y=p.y+2;pt.moving=false;return;}
+  if(l>(swim&&pt.state==='follow'?130:220)){pt.x=p.x-p.f*gap;pt.y=p.y+2;pt.moving=false;navSwim=passWater=false;return;}
   const w=navFor(pt,tx,ty,dt);const wx=w.x-pt.x,wy=w.y-pt.y,wl=Math.hypot(wx,wy)||1;
   if(l>4&&petAdult()&&pt.state!=='return'){
     const nx=pt.x+wx/wl*10,ny=pt.y+wy/wl*10;
-    if(tileAt(r.m,pt.x,pt.y)!==T.ROAD&&tileAt(r.m,nx,ny)===T.ROAD&&laneDanger(nx,ny)){pt.moving=false;pt.waiting=true;return;}
+    if(tileAt(r.m,pt.x,pt.y)!==T.ROAD&&tileAt(r.m,nx,ny)===T.ROAD&&laneDanger(nx,ny)){pt.moving=false;pt.waiting=true;navSwim=passWater=false;return;}
   }
   pt.waiting=false;
   if(l>4){const k=pt.state==='follow'&&l<24?0.6:1;const mv=footMove(r.m,pt,wx/wl,wy/wl,sp*k*dt,3);pt.walk+=mv*0.35;pt.moving=mv>0.01;if(Math.abs(wx)>1)pt.f=wx>0?1:-1;}
   else pt.moving=false;
+  navSwim=passWater=false;
 }
 
 function laneDanger(x,y){
@@ -3459,7 +3472,7 @@ function workerIncome(w){
   return Math.round(inc);
 }
 // ================= NAVIGATION (dogs walk around obstacles) =================
-let navPrev=null,navQ=null;
+let navPrev=null,navQ=null,navSwim=false; // navSwim 7.76: chó được đi qua ô nước (kênh Bờ Kênh)
 function lineClear(m,x0,y0,x1,y1){
   const d=Math.hypot(x1-x0,y1-y0),n=Math.ceil(d/4);
   for(let i=1;i<=n;i++){const t=i/n;if(!boxFree(m,x0+(x1-x0)*t,y0+(y1-y0)*t,3,3))return false;}
@@ -3474,7 +3487,7 @@ function navNext(m,fx,fy,tx,ty){
   // đi theo chân (đồ họa mới): ô xe đậu đi được, nhưng bánh xe nằm ở mép dưới ô nên không bước dọc qua mép đó
   const cart=i=>hdFoot&&m.tiles[i]===T.BIKE&&!(m.hd&&m.hd.goneAt&&m.hd.goneAt.has(i));
   const tidy=i=>hdFoot&&m.hd&&m.hd.tidyAt&&m.hd.tidyAt.get(i)||0; // 7.7: chỗ để gọn thì đi dọc được, đi phía ngoài
-  const ok=(x,y)=>x>=0&&y>=0&&x<MW&&y<MH&&(!SOLID.has(m.tiles[y*MW+x])||cart(y*MW+x))&&m.tiles[y*MW+x]!==T.WATER;
+  const ok=(x,y)=>x>=0&&y>=0&&x<MW&&y<MH&&(!SOLID.has(m.tiles[y*MW+x])||cart(y*MW+x))&&(navSwim||m.tiles[y*MW+x]!==T.WATER);
   if(!ok(gx,gy)){let f=false;for(const [dx,dy] of[[0,1],[0,-1],[1,0],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]])if(ok(gx+dx,gy+dy)){gx+=dx;gy+=dy;f=true;break;}if(!f)return{x:tx,y:ty};}
   const g0=gy*MW+gx,s0=sy*MW+sx;let h=0,t=0;prev[g0]=g0;q[t++]=g0;
   while(h<t){const c=q[h++];if(c===s0)break;const x=c%MW,y=(c/MW)|0;
@@ -3744,18 +3757,32 @@ function sewerCrocCycle(c,dt){
   if(swimAt(nx,ny)){c.x=nx;c.y=ny;c.pl-=st;c.walk+=dt*6;if(dx)c.f=dx>0?1:-1;}else c.pl=0;
   if(!c.seen&&Math.hypot(p.x-c.x,p.y-c.y)<50){c.seen=true;psay('Cái gì dưới nước vậy?!',3,2.2);}
 }
+const CROC_AMB={trig:46,chase:110,lunge:0.9,lungeSp:70,giveUp:3,backSp:28};
 function updateCroc(c,dt){
   const r=run,p=r.p;if(c.cd>0)c.cd-=dt;
   const sewer=r.d.type==='sewer';if(sewer)sewerCrocCycle(c,dt);
-  const d=Math.hypot(p.x-c.x,p.y-c.y),pw=r.flood?true:tileAt(r.m,p.x,p.y-2)===T.SWATER,csp=r.flood?32:42;
-  if(!sewer&&c.cd<=0&&d<70&&p.inv<=0){
+  const d=Math.hypot(p.x-c.x,p.y-c.y),pw=r.flood?true:tileAt(r.m,p.x,p.y-2)===T.SWATER,amb=r.flood&&!!c.w;
+  let csp=r.flood?32:42;
+  if(amb){ // 7.76: ngày ngập ở Bờ Kênh cá sấu nấp dưới lục bình, người chơi lại gần thì lao ra, bỏ cuộc thì bơi về nấp lại
+    if(c.pop>0)c.pop-=dt;
+    if(c.hide){c.x=c.w.x;c.y=c.w.y+3;
+      if(c.cd<=0&&p.inv<=0&&d<CROC_AMB.trig){c.hide=false;c.lunge=CROC_AMB.lunge;c.pop=0.45;c.lost=0;c.seen=true;psay('Lục bình động đậy! Cá sấu!',3,2.2);sfx('splash');}
+      return;}
+    if(c.lunge>0){c.lunge-=dt;csp=CROC_AMB.lungeSp;}
+    const chasing=c.cd<=0&&p.inv<=0&&d<CROC_AMB.chase;
+    if(chasing)c.lost=0;else{c.lost=(c.lost||0)+dt;
+      if(c.lost>CROC_AMB.giveUp){const vx=c.w.x-c.x,vy=c.w.y+3-c.y,l=Math.hypot(vx,vy);
+        if(l<4){c.hide=true;c.lost=0;return;}
+        c.x+=vx/l*CROC_AMB.backSp*dt;c.y+=vy/l*CROC_AMB.backSp*dt;c.walk+=dt*4;if(Math.abs(vx)>1)c.f=vx>0?1:-1;}}
+  }
+  if(!sewer&&c.cd<=0&&d<(amb?CROC_AMB.chase:70)&&p.inv<=0){
     const vx=p.x-c.x,vy=p.y-c.y,l=Math.hypot(vx,vy)||1,nx=c.x+vx/l*csp*dt,ny=c.y+vy/l*csp*dt;
     if(swimAt(nx,c.y)){c.x=nx;c.walk+=dt*6;}
     if(swimAt(c.x,ny))c.y=ny;
     if(Math.abs(vx)>1)c.f=vx>0?1:-1;
     if(!c.seen&&d<50){c.seen=true;psay(r.flood?'Cá sấu ở đâu ra vậy trời?!':'Cái gì dưới nước vậy?!',3,2.2);}
   }
-  if(c.cd<=0&&!c.dive&&p.inv<=0&&d<10&&pw){
+  if(c.cd<=0&&!c.dive&&!c.hide&&p.inv<=0&&d<10&&pw){
     const n=loseCargo(0.3,false),sew=r.d.type==='sewer';if(sew)r.battery=Math.max(0,r.battery-8);p.inv=2;p.stun=0.4;c.cd=5;r.hits++;stat('bites');if(r.d.type==='sewer')egg('croc');
     psay('Áaaa! Cá sấu!',3,2.4);float(p.x,p.y-40,!sew?(n?`Cá sấu táp! Rớt ${n} món`:'Cá sấu táp!'):(n?`Cá sấu táp! Mất 8 giây pin, rớt ${n} món`:'Cá sấu táp! Mất 8 giây pin'),'#ff5060');sfx('hit');shake=0.3;
   }
@@ -3995,10 +4022,23 @@ function canalGlints(g,r,m,c0,c1){
       const v=Math.sin(r.time*1.6+i*2.3);if(v<0.55)continue;
       g.fillStyle=`rgba(236,250,246,${((v-0.55)*1.6).toFixed(2)})`;g.fillRect(Math.round(a+hx*(b-a)),Math.round(y0+hy*hh),v>0.9?2:1,1);}}
 }
+// 7.77: sóng nước kênh chạy như ngày ngập (hdFlow): vệt mảnh một pixel, dài ra rồi ngắn lại, trôi chậm sang phải. Chỉ vẽ trên mặt nước, tránh kè đá và mép bờ
+function canalOpen(m,x,y){const tx=Math.floor(x/24),ty=Math.floor(y/24);if(tx<0||ty<0||tx>=MW||ty>=MH||m.tiles[ty*MW+tx]!==T.WATER)return false;
+  const o=y-ty*24,top=m.tiles[(ty-1)*MW+tx]!==T.WATER,bot=m.tiles[(ty+1)*MW+tx]!==T.WATER;
+  return !(top&&o<21)&&!(bot&&o>16);}
+function hdCanalFlow(g,r,m,c0,c1){const t=r.time,SX=46,SY=17,x0=0,x1=Math.ceil(MW*24/SX),y0=Math.floor(c0*24/SY),y1=Math.ceil((c1+1)*24/SY);
+  inArt(g,()=>{for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const h=wetHash(i,j,21);if(h>.72)continue; // 7.77: mật độ tăng 20%
+    const P=3.4+wetHash(i,j,22)*2.2,tt=t+P*wetHash(i,j,23),v=(tt/P)%1,k=Math.sin(Math.PI*v),big=h<.36;
+    const len=Math.round((big?14:8)*k);if(len<2)continue;
+    const x=Math.round((i+wetHash(i,j,24))*SX+v*P*6)%(MW*24),y=Math.round((j+wetHash(i,j,25))*SY+Math.sin(t*1.4+i*1.7+j)*1.2);
+    if(!canalOpen(m,x,y)||!canalOpen(m,x+len,y+2))continue;
+    g.fillStyle='rgba(176,214,196,.75)';g.fillRect(x,y,len,1);
+    if(big){g.fillRect(x+len-1,y-1,Math.round(len*.4),1);g.fillStyle='rgba(52,98,84,.4)';g.fillRect(x+2,y+1,len,1);}
+    if(h<.08&&k>.7){g.fillStyle='rgba(230,246,238,.8)';g.fillRect(x+len-4,y-1,4,1);}}});}
 function drawCanalGround(g){
   const r=run,m=r.m,[c0,c1]=r.d.canal;
   g.save();g.beginPath();for(const [a,b] of canalSpans(m))g.rect(a,c0*TS,b-a,(c1-c0+1)*TS);g.clip();
-  if(hdOn()&&!r.flood)canalGlints(g,r,m,c0,c1);
+  if(hdOn()&&!r.flood){hdCanalFlow(g,r,m,c0,c1);canalGlints(g,r,m,c0,c1);}
   if(hdOn()){
     inArt(g,()=>{
       if(!r.flood)for(const w of r.weeds)g.drawImage(hdWeedSpr(w.s),Math.round(w.x*HDK)-27,Math.round((w.y+Math.sin(r.time*1.3+w.s)*1)*HDK)-17);
@@ -4016,14 +4056,15 @@ function drawCanalGround(g){
   if(r.flood)for(const w of r.weeds){ // ngày ngập: lục bình vẽ không cắt theo lòng kênh, trôi cả ra đường
     const y=w.y+Math.sin(r.time*1.3+w.s)*1;
     if(hdOn())inArt(g,()=>g.drawImage(hdWeedSpr(w.s),Math.round(w.x*HDK)-27,Math.round(y*HDK)-17));else g.drawImage(weedSpr(w.s),Math.round(w.x)-17,Math.round(y)-11);}
-  for(const a of r.anglers){
+  if(hdOn()){if(!r.flood)hdFishWater(g);} // 7.76: dây và phao HD cho người câu ở kênh (ngày ngập đã vẽ ở drawFloodLines)
+  else for(const a of r.anglers){
     if(a.len<=0)continue;const y2=a.edge+(a.top?a.len:-a.len);
     g.fillStyle='rgba(240,240,240,.85)';g.fillRect(Math.round(a.x),Math.min(a.edge,y2),1,Math.abs(y2-a.edge));
     R(g,Math.round(a.x)-1,Math.round(y2)-1,3,3,'#e05048');R(g,Math.round(a.x),Math.round(y2)-2,1,1,'#f4f1e6');
   }
 }
 function drawAngler(g,a){
-  if(hdOn()&&run.flood){if(!a.top)hdFishing(g,a);hdPed(g,a);if(a.top)hdFishing(g,a);return;} // 7.4
+  if(hdOn()&&(run.flood||run.d.canal)){if(!a.top)hdFishing(g,a);hdPed(g,a);if(a.top)hdFishing(g,a);return;} // 7.4, 7.76: cả người câu ở kênh ngày thường
   if(a.stool){ // sitting on a red plastic stool out in the floodwater
     const x=Math.round(a.x),y=Math.round(a.y);R(g,x-4,y-5,9,2,OL);R(g,x-3,y-5,7,1,'#e05050');R(g,x-3,y-4,1,2,'#a83030');R(g,x+3,y-4,1,2,'#a83030');
     g.save();g.beginPath();g.rect(x-10,y-34,20,25);g.clip();g.drawImage(personImg(a.look,'down','idle',false),x-8,y-27);g.restore();swimRing(g,x,y-2,5,run.time+x);
@@ -4413,7 +4454,11 @@ function makeFloodLife(){
   const r=run,m=r.m;if(!r.flood)return;
   for(let i=0;i<FLOOD_RATS;i++){const pos=floodSpot(120);if(!pos)continue;const [x,y]=pos;
     r.critters.push({kind:'rat',coat:0,x,y,hx:x,hy:y,cd:0,walk:0,f:1,alert:false,wt:0,tx:x,ty:y,down:0,gone:0,inv:0,flee:0,rescueT:0});}
-  for(let i=0;i<FLOOD_CROCS;i++){const pos=floodSpot(160);if(!pos)continue;r.crocs.push({x:pos[0],y:pos[1]-2,f:1,cd:0,walk:0});}
+  for(let i=0;i<FLOOD_CROCS;i++){const pos=floodSpot(160);if(!pos)continue;const c={x:pos[0],y:pos[1]-2,f:1,cd:0,walk:0};
+    // 7.76: nếu màn có lục bình (Bờ Kênh) thì cá sấu nấp dưới một bụi, xa người chơi
+    const ws=(r.weeds||[]).filter(w=>Math.hypot(w.x-r.p.x,w.y-r.p.y)>=160&&!r.crocs.some(o=>o.w===w));
+    if(ws.length){const w=ws[Math.floor(Math.random()*ws.length)];c.w=w;c.hide=true;c.x=w.x;c.y=w.y+3;}
+    r.crocs.push(c);}
   // anglers wade at the sidewalk edge and cast across the street, one sits on a plastic stool out in the water
   r.anglers=r.anglers||[];const used=[];if(r.d.canal)return; // the canal already has its own anglers
   for(let tries=0;tries<120&&r.anglers.length<FLOOD_ANGLERS;tries++){
@@ -5397,7 +5442,7 @@ function drawLighting(g,camX,camY){
     const ph=(r.time*1.6+it.bob)%3;
     if(ph<0.35){const x=Math.round(it.x-camX),y=Math.round(it.y-4-camY);g.fillStyle='#f8d848';g.fillRect(x,y-2,1,5);g.fillRect(x-2,y,5,1);}
   }
-  for(const c of r.crocs){if(hdOn()){if(!c.dive&&Math.hypot(c.x-r.p.x,c.y-r.p.y)<120){g.fillStyle='#f8d848';for(const [ex,ey,w] of hdCrocEyes(c))g.fillRect((snapA(c.x)+ex)/HDK-camX,(snapA(c.y)+ey)/HDK-camY,w/HDK,1/HDK);}continue;}if(Math.hypot(c.x-r.p.x,c.y-r.p.y)<120){g.fillStyle='#f8d848';const ex=Math.round(c.x-camX)+(c.f>0?3:-5),ey=Math.round(c.y-camY)-6;g.fillRect(ex,ey,1,1);g.fillRect(ex+2,ey,1,1);}}
+  for(const c of r.crocs){if(hdOn()){if(!c.dive&&!c.hide&&Math.hypot(c.x-r.p.x,c.y-r.p.y)<120){g.fillStyle='#f8d848';for(const [ex,ey,w] of hdCrocEyes(c))g.fillRect((snapA(c.x)+ex)/HDK-camX,(snapA(c.y)+ey)/HDK-camY,w/HDK,1/HDK);}continue;}if(Math.hypot(c.x-r.p.x,c.y-r.p.y)<120){g.fillStyle='#f8d848';const ex=Math.round(c.x-camX)+(c.f>0?3:-5),ey=Math.round(c.y-camY)-6;g.fillRect(ex,ey,1,1);g.fillRect(ex+2,ey,1,1);}}
   for(const c of r.critters){
     if(c.kind!=='rat')continue;
     if(hdOn()){if(Math.hypot(c.x-r.p.x,c.y-r.p.y)<110&&!(c.gone>0)){g.fillStyle='#ff004d';for(const [ex,ey] of hdRatEyes(c))g.fillRect((snapA(c.x)+ex)/HDK-camX,(snapA(c.y)+ey)/HDK-camY,1/HDK,1/HDK);}continue;}
@@ -5461,7 +5506,7 @@ function drawCritter(g,c){
   drawAnimal(g,img,c.x,c.y,c.f,blink);
 }
 function drawPet(g,pt){
-  if(hdOn()){if(run.flood)hdFloodPet(g,pt);else hdPet(g,pt);return;}
+  if(hdOn()){if(run.flood)hdFloodPet(g,pt);else if(run.d.canal)hdCanalPet(g,pt);else hdPet(g,pt);return;}
   const down=pt.state==='down',blink=(down&&pt.down<2.5&&Math.floor(pt.down*8)%2===0)||(pt.inv>0&&pt.inv<1.5&&Math.floor(pt.inv*12)%2===0);
   drawShadow(g,Math.round(pt.x),Math.round(pt.y),5);
   const alt=pt.moving&&Math.floor(pt.walk)%2===0;
@@ -5519,7 +5564,7 @@ function draw(){
   nlRecStart(g);
   // things lying on the ground go first
   for(const c of r.critters)if(c.down>0&&vis(c.x,c.y,16))drawCritter(g,c);
-  for(const c of r.crocs)if(!hd&&vis(c.x,c.y,20)){if(r.flood)swimRing(g,Math.round(c.x),Math.round(c.y)+1,9,r.time+c.x);g.save();g.translate(Math.round(c.x),Math.round(c.y));g.scale(c.f,1);g.drawImage(crocSpr(Math.floor(c.walk)%2),-9,-6);g.restore();}
+  for(const c of r.crocs)if(!hd&&!c.hide&&vis(c.x,c.y,20)){if(r.flood)swimRing(g,Math.round(c.x),Math.round(c.y)+1,9,r.time+c.x);g.save();g.translate(Math.round(c.x),Math.round(c.y));g.scale(c.f,1);g.drawImage(crocSpr(Math.floor(c.walk)%2),-9,-6);g.restore();}
   if(r.monster){const k=Math.min(1,r.monster.t,5-r.monster.t);g.globalAlpha=Math.max(0,k);g.drawImage(monsterSpr(),Math.round(r.monster.x)-12,Math.round(r.monster.y)-10+Math.round((1-k)*4));g.globalAlpha=1;}
   if(r.lady){const L=r.lady,bx=Math.round(L.x),by=Math.round(L.y+Math.sin(r.time*5)*1.5);g.save();g.beginPath();g.rect(bx-10,by-26,20,18);g.clip();g.drawImage(personImg(LADY_LOOK,'down',Math.floor(r.time*4)%2?'a':'b',false),bx-8,by-20);g.restore();
     R(g,bx-7,by-9,14,1,'rgba(230,250,250,.8)');R(g,bx-9,by-8,3,1,'rgba(230,250,250,.6)');R(g,bx+6,by-8,3,1,'rgba(230,250,250,.6)');}
@@ -7111,6 +7156,16 @@ function hdFloodPet(g,pt){const x=pt.x,y=pt.y;
   const SINK=4,px=snapA(x),py=snapA(y),bob=Math.round(Math.sin(run.time*4+1)*.7);
   g.save();g.beginPath();g.rect(x-30,y-60,60,60);g.clip();pt.y=y+(SINK+bob)/HDK;hdPet(g,pt);pt.y=y;g.restore();
   inArt(g,()=>{waterline(g,px,py,9);if(pt.moving){const k=Math.floor(run.time*6)%2,d=dogTrack(pt).dir;g.fillStyle=FW_C[FW].l;if(d==='left'||d==='right'){const f=d==='right'?1:-1;wRect(g,px-f*(12+k*2)-2,py-1+k,4,1);wRect(g,px-f*(14-k*2)-2,py+3-k,5,1);}else{const f=d==='down'?-1:1;for(const e of [-1,1])wRect(g,px+e*(9+k)-2,py+f*(4+k*2),4,1);}}});}
+// 7.76: chó bơi ở kênh ngày thường. Giống chó bơi ngày ngập nhưng vẽ vệt nước bằng pixel thường (onWater chỉ đúng cho ngày ngập)
+function hdCanalPet(g,pt){
+  if(!pt.wet||pt.state==='down'){hdPet(g,pt);return;}
+  const x=pt.x,y=pt.y,SINK=4,px=snapA(x),py=snapA(y),bob=Math.round(Math.sin(run.time*4+1)*.7);
+  g.save();g.beginPath();g.rect(x-30,y-60,60,60);g.clip();pt.y=y+(SINK+bob)/HDK;hdPet(g,pt);pt.y=y;g.restore();
+  inArt(g,()=>{const b=Math.floor(run.time*2+px)%2;g.fillStyle='rgba(30,72,64,.45)';g.fillRect(px-9,py+1,18,2);g.fillStyle='rgba(214,236,226,.85)';g.fillRect(px-10-b,py,20+b*2,1);
+    if(pt.moving){const k=Math.floor(run.time*6)%2,d=dogTrack(pt).dir;g.fillStyle='rgba(214,236,226,.85)';
+      if(d==='left'||d==='right'){const f=d==='right'?1:-1;g.fillRect(px-f*(12+k*2)-2,py-1+k,4,1);g.fillRect(px-f*(14-k*2)-2,py+3-k,5,1);}
+      else{const f=d==='down'?-1:1;for(const e of [-1,1])g.fillRect(px+e*(9+k)-2,py+f*(4+k*2),4,1);}}});
+}
 function hdSwimRat(g,c){const q=ratPose(c);c.pose=null;const px=snapA(c.x),py=snapA(c.y),i=Math.floor(run.time*5+c.hx)%4;
   inArt(g,()=>drawAt(g,ratFrame('side','swim',i,c.f<0),px-RAT_CX,py-RAT_GY+1,true));}
 
@@ -7194,6 +7249,13 @@ function crcHalf(img){let h=crcHalfMemo.get(img);if(h)return h;
   for(let i=3;i<d.length;i+=4)d[i]=d[i]>=110?255:0;g.putImageData(im,0,0);crcHalfMemo.set(img,h);return h;}
 const crcK=()=>run&&run.d&&run.d.type==='sewer'?0.5:1;
 function hdCroc(g,c){
+  if(c.hide){ // 7.76: nấp dưới lục bình, chỉ thò hai con mắt và một vệt gợn
+    const px=snapA(c.x),py=snapA(c.y),b=Math.floor(run.time*1.5)%2;
+    const k=Math.floor(run.time*0.8)%3===0; // mỗi vài giây gợn một vòng nhỏ báo hiệu
+    inArt(g,()=>{g.fillStyle='#244a30';g.fillRect(px+2,py-5+b,7,4);g.fillRect(px+10,py-5+b,7,4);g.fillStyle='#35603f';g.fillRect(px+2,py-5+b,7,1);g.fillRect(px+10,py-5+b,7,1);
+      g.fillStyle='#f0dc50';g.fillRect(px+4,py-4+b,2,2);g.fillRect(px+12,py-4+b,2,2);g.fillStyle='#1a1a10';g.fillRect(px+5,py-3+b,1,1);g.fillRect(px+13,py-3+b,1,1);
+      g.fillStyle='rgba(214,226,196,.75)';wRect(g,px,py,19,1);if(k){wRect(g,px-3,py+2,25,1);wRect(g,px+1,py-7,17,1);}});return;}
+  if(c.pop>0){const px=snapA(c.x),py=snapA(c.y),rr=Math.round((0.45-c.pop)*44)+4;inArt(g,()=>{g.fillStyle='rgba(232,214,180,.75)';wRect(g,px-rr,py+1,rr*2,1);wRect(g,px-rr+3,py-2,rr*2-6,1);});}
   if(c.dive){const px=snapA(c.x),py=snapA(c.y),w=c.warn?1:0,f=Math.floor(run.time*3)%2;
     inArt(g,()=>{g.fillStyle=c.warn?'#8fd0bc':'#3f7468';wRect(g,px-3-w*3,py+f,6+w*6,1);wRect(g,px-1,py-1+f,2,1);if(c.warn){wRect(g,px-7,py+2,14,1);wRect(g,px-4,py-2,8,1);}});return;}
   const q=crcPose(c),px=snapA(c.x),py=snapA(c.y),t=q.t,K=crcK(),sc=v=>K===1?v:Math.round(v*K),O=K===1?20:10;c.pose=q;const sp=q.moving?9:2.2;
