@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"></head><body style="margin:0;height:100vh;height:100dvh"><title>Đế Chế Ve Chai, đồ họa mới bản 7.79</title>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"></head><body style="margin:0;height:100vh;height:100dvh"><title>Đế Chế Ve Chai, đồ họa mới bản 7.80</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;900&display=swap" rel="stylesheet">
@@ -3373,12 +3373,12 @@ function updateTutorial(dt){
 }
 
 // ---------- day flow ----------
-const CHO_TEST=true; // 7.6: nút thử mở khoá Chợ. Gỡ khi Vương bảo
+const CHO_TEST=true; // 7.6: nút thử mở khoá Chợ, 7.80: mở khoá mọi màn. Gỡ khi Vương bảo
 function choTestBtn(){const b=(act,t)=>`<div class="row" style="justify-content:flex-start;margin:0 0 8px"><button class="btn quiet" data-act="${act}">${t}</button></div>`;
-  return CHO_TEST?b('choTest','Test Chợ: '+(S.choTest?'MỞ KHOÁ':'theo cấp'))+b('vehTest','Test ba gác: '+(S.vehTest>=0?'ĐANG MƯỢN':'xe đang có'))+b('swMemTest','Test Cống đường mờ: '+(S.swMemTest?'BẬT':'theo 3 lượt chơi')):'';}
+  return CHO_TEST?b('choTest','Test mở hết các màn: '+(S.choTest?'MỞ KHOÁ':'theo cấp'))+b('vehTest','Test ba gác: '+(S.vehTest>=0?'ĐANG MƯỢN':'xe đang có'))+b('swMemTest','Test Cống đường mờ: '+(S.swMemTest?'BẬT':'theo 3 lượt chơi')):'';}
 // mượn ba gác để thử lối hẹp, tắt thì trả đúng xe cũ
 function vehTestFlip(){if(S.vehTest>=0){S.veh=S.vehTest;delete S.vehTest;}else{S.vehTest=S.veh;S.veh=VEHICLES.length-1;}}
-function isUnlocked(m){if(CHO_TEST&&S.choTest&&m.id==='cho')return true;return levelOf(S.total)>=m.reqLevel&&(!m.needLight||S.light>=m.needLight)&&(!m.needGear||!!S.gear[m.needGear])&&(!m.needBoat||S.boat>=m.needBoat);}
+function isUnlocked(m){if(CHO_TEST&&S.choTest)return true;return levelOf(S.total)>=m.reqLevel&&(!m.needLight||S.light>=m.needLight)&&(!m.needGear||!!S.gear[m.needGear])&&(!m.needBoat||S.boat>=m.needBoat);}
 function lockReason(m){
   const r=[];if(levelOf(S.total)<m.reqLevel)r.push(TR(`cần cấp ${m.reqLevel}`));
   if(m.needLight&&S.light<m.needLight)r.push(TR('cần đèn pin'));if(m.needGear&&!S.gear[m.needGear])r.push(TR('cần')+' '+TR(GEAR[m.needGear].name).toLowerCase());if(m.needBoat&&!(S.boat>=m.needBoat))r.push(TR('cần thùng xốp'));return r.join(', ');
