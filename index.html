@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"></head><body style="margin:0;height:100vh;height:100dvh"><title>Đế Chế Ve Chai, đồ họa mới bản 7.85</title>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"></head><body style="margin:0;height:100vh;height:100dvh"><title>Đế Chế Ve Chai, đồ họa mới bản 7.86</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;900&display=swap" rel="stylesheet">
@@ -18,6 +18,12 @@ body{background:var(--page);color:var(--text);font-family:var(--font);overflow:h
 .win{background:var(--win);border:3px solid var(--edge);border-radius:7px;box-shadow:0 0 0 2px var(--line),4px 4px 0 2px rgba(0,0,0,.45)}
 /* 7.3: một dải HUD mỏng nổi trên sân chơi. Chạm vào dải vẫn kéo đi được, chỉ nút ba gạch bắt chạm */
 #hud{position:absolute;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);max-width:520px;margin:0 auto;z-index:6;height:40px;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 0 0 12px;border-radius:10px;background:rgba(14,13,30,.65);font-weight:900;font-size:14px;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 1px 0 #000,0 0 3px rgba(0,0,0,.9);pointer-events:none}
+#qbBtns{position:absolute;right:0;top:46px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#qbBtns button{pointer-events:auto;position:relative;width:42px;height:42px;border:2px solid #000;border-radius:8px;background:var(--win2);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;touch-action:manipulation}
+#qbBtns .ic{width:26px;height:26px;image-rendering:pixelated}
+#qbBtns .dot{position:absolute;top:-5px;right:-5px;width:11px;height:11px;border-radius:50%;background:var(--red);border:1px solid #000}
+.qjb{display:flex;align-items:center;gap:10px;margin-top:10px}.qjb img{width:56px;height:56px;image-rendering:pixelated;flex:none}.qjb:not(.on) img{opacity:.55}
+.qjb span{display:flex;flex-direction:column;gap:2px}.qjb small{opacity:.75}
 #hud[hidden]{display:none}
 #hud .hu{display:flex;align-items:center;gap:5px;white-space:nowrap}
 #hud img{width:18px;height:18px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 1px 0 #000)}
@@ -174,6 +180,7 @@ h2{color:var(--orange);font-size:15px;font-weight:900;margin:18px 0 8px;letter-s
       <span class="hu cargo" id="hCargoBox"><img id="hCargoIc" alt="Trên xe"><b id="hCargo">0/10</b></span>
       <span class="hu lv"><span><img id="hLvIc" alt="Cấp"><b id="hLv">1</b></span><i class="mini"><i id="hXp"></i></i></span>
       <button id="btnMenu" aria-label="Menu"><i class="bars"></i></button>
+      <div id="qbBtns"></div>
     </header>
     <div id="banner" class="win"></div><div id="toasts"></div><div id="hint" class="win" hidden></div></div>
 </div>
@@ -5257,9 +5264,9 @@ function charityGive(amt){
 // Every machine costs upkeep every 4 days, with or without scrap. 1 tấn recycled ends chapter 3.
 const FAC_COST=6000,FAC_GOAL=1000,FAC_HALF=500,MACH_BONUS=0.5,MAINT_SHARE=0.10,MAINT_EVERY=4;
 const MACHINES={
-  kl:{name:'Máy ép kim loại',what:'lon nhôm, sắt vụn',cap:25,cost:1800},
-  dt:{name:'Máy tách điện tử',what:'dây đồng, linh kiện',cap:15,cost:2800},
-  ep:{name:'Máy ép kiện',what:'chai nhựa, giấy carton',cap:25,cost:1400}
+  kl:{name:'Máy ép kim loại',what:'lon nhôm, sắt vụn',cap:25,cost:2160},
+  dt:{name:'Máy tách điện tử',what:'dây đồng, linh kiện',cap:15,cost:3360},
+  ep:{name:'Máy ép kiện',what:'chai nhựa, giấy carton',cap:25,cost:1680}
 };
 const CAT_OF={can:'kl',iron:'kl',copper:'dt',chip:'dt',bottle:'ep',carton:'ep'};
 // one upgrade per machine: costs the machine price again, +50% daily capacity; upkeep follows what was spent
@@ -5458,7 +5465,7 @@ function lonTestBtn(){return RAIN_TEST?`<div class="row" style="justify-content:
 // Hồn ma hiền ở Xóm Trọ ban đêm, không rượt, không làm đèn chớp. Nhờ tìm cuộn băng giấu trong một bọc ve chai.
 // Trạng thái S.qba.st: 0 chưa gặp, 1 tìm bọc ở Xóm, 2 có biên lai (báo ma), 3 tìm bọc ở Chợ, 4 có hộp băng (báo ma),
 // 5 tìm bọc ở Bờ Kênh, 6 có băng (đưa ma), 7 xong (ma siêu thoát, ma dí ở Xóm giảm một nửa).
-const QB_HINT_SEC=14,QB_P=0.6,QB_MAXMISS=2,QB_CUT=0.5,QB_NEAR=26;
+const QB_HINT_SEC=14,QB_P=1,QB_MAXMISS=2,QB_CUT=0.5,QB_NEAR=26;
 const QB_MAP={1:'xom',3:'cho',5:'kenh'};
 // điểm mốc (Vương chốt 13/12): Xóm có một cây bàng dáng lạ, Chợ là cụm sạp giữa chợ, Kênh là vựa ve chai
 const QB_BANG=[[33,22]];
@@ -5542,7 +5549,7 @@ function qbHint(){
 }
 // ---- chú Ba xuất hiện: 60% mỗi đêm ở Xóm, tối đa 2 đêm vắng liền
 function qbNight(){
-  const r=run,q=qb();if(r.mapId!=='xom'||q.st>=7)return;
+  const r=run,q=qb();if(r.mapId!=='xom'||q.st>=7||!S.ch1)return; // npc chỉ hiện sau khi xong chương 1 (ân nhân khoẻ, có vựa)
   if(!(q.miss>=QB_MAXMISS||Math.random()<QB_P)){q.miss=(q.miss||0)+1;save();return;}
   q.miss=0;save();
   const m=r.m,pool=m.critterTiles.length?m.critterTiles:m.spawnTiles;if(!pool.length)return;
@@ -5552,6 +5559,7 @@ function qbNight(){
   banner('Đâu đó trong xóm có tiếng ai đang than thở...',3200);
 }
 function qbUpdate(dt){
+  qbBtnSync();
   const r=run,g=r&&r.qg;if(!g)return;
   g.bob+=dt;
   if(g.leave){g.fade-=dt*0.7;if(g.fade<=0)r.qg=null;return;}
@@ -5589,7 +5597,7 @@ function qbTalkNow(r,g){
     'Cuốn "Nhạc chế Khám Lớn Vol.2" đó, tao mua lậu 50 ngàn, chưa nghe được bài nào đã hẹo. Chết không nhắm mắt, mà ma thì có mắt đâu mà nhắm.',
     'Tao nhớ nhớ là giấu trong cái bọc ve chai nào đó, gần cái cây lớn có dáng kì lạ trong xóm này. Mà không chắc. Tao đãng trí, hồi sống đã vậy.',
     'Mày tìm giùm tao đi. Bọc đó dính ma khí của tao nên lấp lánh, lại gần là thấy. Lượm về, cuối ngày mở ra coi. Có gì thì đêm nào gặp tao thì báo.'
-  ],()=>{q.st=1;save();track('quest',{st:1});});
+  ],()=>{q.st=1;q.seen=1;save();track('quest',{st:1});});
   if(st===1||st===3||st===5){
     const mp=MAPS[QB_MAP[st]];
     return qbTalk([`Chưa thấy hả? Bọc nằm ${QB_WHERE[st]}${st>1?' ở '+mp.name:''}. Tao tin là vậy. Còn tin hay không tuỳ mày.${qbLock(mp)}`,story]);
@@ -5598,19 +5606,19 @@ function qbTalkNow(r,g){
     'Biên lai! Chữ ký nguệch ngoạc này đúng của tao rồi. Mà băng đâu? Hả? Không có băng?!',
     'Khoan khoan, để tao nhớ... Tao mua ở sạp đĩa lậu trong Chợ, rồi gửi chủ sạp giữ giùm vì sợ vợ lục.',
     `Mày qua Chợ coi thử, hình như bả gói lại để ${QB_WHERE[3]}, chỗ bả bày đĩa. Chắc vậy.${qbLock(MAPS.cho)}`
-  ],()=>{q.st=3;save();track('quest',{st:3});});
+  ],()=>{q.st=3;q.seen=3;save();track('quest',{st:3});});
   if(st===4)return qbTalk([
     'Hộp băng rỗng?! Nhãn Vol.2 luôn, mà ruột đi đâu mất? Vệt đỏ này là tương ớt hả?',
     'À... nhớ rồi! Bả trả lại tao, tao đem cho thằng Tí Hồ, bạn thân tao, chèo ghe thu ve chai ở Bờ Kênh. Hứa cho nó mượn nghe.',
     `Thằng đó hay để đồ trên bờ cạnh vựa rồi xuống ghe ngủ trưa, ngáy như cưa gỗ, ghe rung theo. Mày ra đó kiếm, bọc nằm ${QB_WHERE[5]}.${qbLock(MAPS.kenh)}`
-  ],()=>{q.st=5;save();track('quest',{st:5});});
+  ],()=>{q.st=5;q.seen=5;save();track('quest',{st:5});});
   if(st===6)return qbTalk([
     'Cuộn băng! Đúng nó rồi! Đưa đây tao... à mà tao có tay đâu. Mày giơ lên, tao nghe bằng mắt.',
     'Bài một chế giễu quản giáo. Bài hai chế giễu quản giáo. Bài ba... cũng chế giễu quản giáo. Chán, nhưng hay.',
     'Ủa, cuối băng có tiếng gì khò khò vậy? ... Trời, tiếng ngáy thằng Tí Hồ! Tao thu lén hồi nó ngủ trưa, định mở cho cả xóm nghe cho nó quê.',
     'Mà thằng đó cũng mất từ lâu rồi. Thôi. Tao đi gặp nó, cho nó nghe lại bản thu này. Khỏi troll.',
     'Cảm ơn mày. Cuộn băng mày giữ đi, hoặc bán cho tiệm đồ cũ cũng được. Ma không cần tiền. Tạm biệt nha!'
-  ],()=>{q.st=7;addColl('bangchu');save();track('quest',{st:7});g.leave=true;qbShowColl('bangchu');});
+  ],()=>{q.st=7;q.seen=7;addColl('bangchu');save();toast(iconURL(qbBadgeSpr(true),2),'Huy hiệu mới: <b>Ma cũng biết ơn</b>');track('quest',{st:7});g.leave=true;qbShowColl('bangchu');});
 }
 // người chơi nhận lại món đồ: dùng khung mở đồ sưu tầm có sẵn
 function qbShowColl(id){
@@ -5640,7 +5648,7 @@ function evSpr(id){
 function qbClue(st){
   const go=i=>{const mp=MAPS[QB_MAP[i]];return `Tìm bọc ve chai ${QB_WHERE[i]}${i>1?' ở '+mp.name:''}${isUnlocked(mp)?'':' (cần '+qbNeed(mp)+')'}.`;};
   if(st===1||st===3||st===5)return go(st);
-  if(st===2||st===4)return 'Báo chú Ba về món vừa tìm được. Chú hiện ở Xóm Trọ ban đêm, không phải đêm nào cũng có.';
+  if(st===2||st===4)return 'Báo chú Ba về món vừa tìm được. Chú hiện ở Xóm Trọ mỗi đêm.';
   if(st===6)return 'Mang cuộn băng về cho chú Ba ở Xóm Trọ, ban đêm.';
   return 'Chú Ba đã siêu thoát. Ma ở Xóm bớt rượt mày.';
 }
@@ -5648,8 +5656,49 @@ function qbCard(){
   const q=S.qba;if(!q||q.st<1)return '';
   const st=q.st,n=st>=7?3:st>=5?2:st>=3?1:0;
   const pips=[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('');
-  return `<div class="ycard" style="margin-bottom:10px"><div class="yhead">${ic('ghost')}<b>${TR('Chú Ba Nhớt nhờ')}</b></div><div class="pips">${pips}<span>${st>=7?TR('Xong'):TR('Chặng')+' '+(n+1)+'/3'}</span></div><p class="d">${esc(TR(qbClue(st)))}</p></div>`;
+  return `<div class="ycard" style="margin-bottom:10px;cursor:pointer" data-qj="open"><div class="yhead">${ic('ghost')}<b>${TR('Chú Ba Nhớt nhờ')}</b></div><div class="pips">${pips}<span>${st>=7?TR('Xong'):TR('Chặng')+' '+(n+1)+'/3'}</span></div><p class="d">${esc(TR(qbClue(st)))}</p></div>`;
 }
+
+// ---- sổ nhiệm vụ: nút ma ở cạnh phải HUD (mỗi nhiệm vụ đang làm một nút), chấm đỏ khi có cập nhật mới
+function qbBadgeSpr(on){ // huy hiệu hoàn thành, 16x16
+  return makeSpr(16,16,g=>{
+    ell(g,8,8,7,7,on?'#e8b83a':'#585a68');ell(g,8,8,5.5,5.5,on?'#3a2a40':'#2a2a34');
+    if(on){R(g,4,6,8,5,'#d8d0c0');R(g,5,7,6,2,'#282030');R(g,6,8,1,1,'#f4f1e6');R(g,9,8,1,1,'#f4f1e6');R(g,6,10,4,1,'#8a8690');R(g,4,3,2,1,'#fff2b0');R(g,3,4,1,1,'#fff2b0');}
+    else{R(g,7,5,2,1,'#6a6a78');R(g,8,6,1,2,'#6a6a78');R(g,7,9,2,1,'#6a6a78');}
+  });
+}
+const QJ=[{
+  id:'chuba',name:'Chú Ba Nhớt nhờ',icon:'ghost',
+  brief:'Hồn ma hiền ở Xóm Trọ nhờ mày tìm lại cuộn băng nhạc chế ổng giấu hồi còn sống. Manh mối dẫn qua Xóm Trọ, Chợ và Bờ Kênh.',
+  badge:'Ma cũng biết ơn',
+  started:()=>qb().st>=1,done:()=>qb().st>=7,active:()=>{const s=qb().st;return s>=1&&s<7;},
+  steps:()=>{const s=qb().st;return s>=7?3:s>=5?2:s>=3?1:0;},
+  clue:()=>qbClue(qb().st),
+  dot:()=>{const q=qb();if(q.seen===undefined)q.seen=q.st;return q.st>=1&&q.st<7&&q.seen!==q.st;},
+  markSeen:()=>{const q=qb();q.seen=q.st;}
+}];
+let qbSig='';
+function qbBtnSync(){
+  const el=document.getElementById('qbBtns');if(!el)return;
+  const list=QJ.filter(j=>j.active()),sig=list.map(j=>j.id+(j.dot()?'!':'')).join(',');
+  if(sig===qbSig)return;qbSig=sig;
+  el.innerHTML=list.map(j=>`<button data-qj="open" data-q="${j.id}" aria-label="${esc(TR(j.name))}">${ic(j.icon)}${j.dot()?'<em class="dot"></em>':''}</button>`).join('');
+}
+function qjOpen(){
+  const list=QJ.filter(j=>j.started());list.forEach(j=>j.markSeen());save();qbSig='';
+  const cards=list.sort((a,b)=>a.done()-b.done()).map(j=>{
+    const n=j.steps(),pips=[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join(''),dn=j.done();
+    return `<div class="ycard"><div class="yhead">${ic(j.icon)}<b>${esc(TR(j.name))}</b></div><div class="pips">${pips}<span>${dn?TR('Xong'):TR('Chặng')+' '+(n+1)+'/3'}</span></div>
+      <p class="note" style="margin:6px 0">${esc(TR(j.brief))}</p>${dn?'':`<p class="d" style="margin:6px 0"><b>${TR('Việc cần làm')}:</b> ${esc(TR(j.clue()))}</p>`}
+      <div class="qjb${dn?' on':''}"><img alt="" src="${iconURL(qbBadgeSpr(dn),4)}"><span><b>${esc(TR(j.badge))}</b><small>${dn?TR('Đã nhận huy hiệu'):TR('Xong nhiệm vụ để nhận huy hiệu')}</small></span></div></div>`;
+  });
+  overlay.innerHTML=panel(TR('Sổ nhiệm vụ'),'',`${cards.join('')||`<p class="note">${TR('Chưa nhận nhiệm vụ nào.')}</p>`}<div class="row"><button class="btn" data-qj="close" data-primary>${TR('Xong')}</button></div>`,true);
+  showOverlay();
+}
+function qjClose(){if(run)hideOverlay();else showHub();qbBtnSync();}
+document.getElementById('overlay').addEventListener('click',e=>{const b=e.target.closest('[data-qj]');if(!b)return;sfx('pick');b.dataset.qj==='close'?qjClose():qjOpen();});
+document.getElementById('qbBtns').addEventListener('pointerdown',e=>e.stopPropagation());
+document.getElementById('qbBtns').addEventListener('click',e=>{if(!e.target.closest('[data-qj]')||!run||overlayShown)return;unlockAudio();sfx('pick');qjOpen();});
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 let dImg=null;
 // đèn dọc lối trong Cống: r là bán kính (px game), f là độ tối còn lại ở lõi (nhỏ hơn = sáng hơn). 7.75: sáng hơn bản 7.74 (r 30, f 0.42)
