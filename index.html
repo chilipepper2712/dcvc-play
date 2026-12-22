@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"></head><body style="margin:0;height:100vh;height:100dvh"><title>Đế Chế Ve Chai, đồ họa mới bản 7.87</title>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"></head><body style="margin:0;height:100vh;height:100dvh"><title>Đế Chế Ve Chai, đồ họa mới bản 7.89</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;900&display=swap" rel="stylesheet">
@@ -41,6 +41,7 @@ body{background:var(--page);color:var(--text);font-family:var(--font);overflow:h
 #screen{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
 #banner{position:absolute;left:50%;top:max(9%,calc(env(safe-area-inset-top,0px) + 58px));transform:translateX(-50%);padding:6px 14px;font-weight:900;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center;max-width:90%;color:var(--gold)}
 #banner.show{opacity:1}
+#qbBtns:not(:empty)~#toasts,#stage:has(#qbBtns:not(:empty)) #toasts,body:has(#qbBtns:not(:empty)) #toasts{right:62px}
 #toasts{position:absolute;right:8px;top:calc(env(safe-area-inset-top,0px) + 56px);display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none;max-width:70%}
 .toast{display:flex;align-items:center;gap:8px;padding:5px 10px 5px 6px;font-size:13px;font-weight:700;animation:tin .25s ease-out}
 .toast img{width:32px;height:32px;image-rendering:pixelated;background:#2e2c52;border-radius:3px}
@@ -406,7 +407,8 @@ const MAPS={
     cars:L=>3+L,carMul:L=>1+0.05*L,critters:()=>1,peds:()=>8,ghosts:()=>1,wires:true}
 };
 const GEAR={gloves:{name:'Găng tay và đồ bảo hộ',cost:495,desc:'Vô được Công Trường mà không đứt tay.'}};
-const BOATS=[null,{name:'Thùng xốp',cap:8,cost:110,speed:38,desc:'Ngồi vô chèo ra giữa kênh được. Xà lan quẹt là lật.'},{name:'Thùng xốp gắn phao',cap:16,cost:385,speed:42,desc:'Buộc thêm phao với thùng đồ, chở gấp đôi.'},{name:'Ghe',cap:35,cost:770,speed:45,desc:'Ghe thiệt. Chở ngang một chiếc ba gác, xà lan quẹt cũng không lật.'}];
+const WADE={cap:8,speed:34}; // 7.89: ngày ngập chưa có thùng xốp thì lội bộ. Nhanh hơn cá sấu ngày ngập (32) một chút, chậm hơn thùng xốp (38)
+const BOATS=[null,{name:'Thùng xốp',cap:12,cost:110,speed:38,desc:'Ngồi vô chèo ra giữa kênh được. Xà lan quẹt là lật.'},{name:'Thùng xốp gắn phao',cap:20,cost:385,speed:42,desc:'Buộc thêm phao với thùng đồ, chở được nhiều hơn.'},{name:'Ghe',cap:40,cost:770,speed:45,desc:'Ghe thiệt. Chở hơn cả ba gác, xà lan quẹt cũng không lật.'}];
 const YARD_GEAR=[{name:'Bao tải',mult:1,cost:0,speed:36,carry:6},{name:'Xe đạp',mult:1.3,cost:120,speed:50,carry:9},{name:'Xe đạp gắn thùng',mult:1.7,cost:240,speed:50,carry:12}];
 const PLAYER_IDLE=['Cố lên, cố lên, một hai!','♪ ♫ ♪','♪ la la lá la ♪','Nắng muốn xỉu...','Lon ơi là lon.'];
 const PLAYER_IDLE_MED=['Hôm nay phải đủ tiền thuốc.','Một lon là một viên thuốc.'];
@@ -2205,7 +2207,7 @@ function buildNet(M,canal){
             const d=Math.abs(dx)+Math.abs(dy)*1.2;if(!best||d<best.d)best={d,dx,dy};}
           if(best){const wx=tx+best.dx,wy=ty+best.dy;
             if(best.dx)px=wx*T+(best.dx<0?T-5:5);
-            if(best.dy)py=wy*T+(best.dy<0?T-4:9);}}}
+            if(best.dy)py=wy*T+(best.dy<0?T-4:6);}}}
       poles.set(k,{k,c,r,x:px,y:py,deg:0,box:false,drops:[],lamp:M.lamps.some(l=>l.tx===c&&l.ty===r)});}
     return poles.get(k);};
   for(const L of LINES){
@@ -3315,7 +3317,7 @@ function updatePet(dt){
   }
   pt.inv-=dt;pt.guardCd-=dt;pt.fetchCd-=dt;pt.sniffCd-=dt;
   if(p.boat&&!swim&&!wade){if(pt.carry){pt.carry=null;}pt.state='follow';pt.x=p.x-p.f*7;pt.y=p.y+1;pt.f=p.f;pt.moving=false;return;}
-  const sp=swim?BOATS[boatLv()||1].speed*1.18:Math.max(62,VEHICLES[S.veh].speed*1.12);
+  const sp=swim?waterSpeed()*1.18:Math.max(62,VEHICLES[S.veh].speed*1.12);
   let tx=p.x-p.f*gap,ty=p.y+2;
   if(pt.state==='fetch'){
     const it=pt.target;
@@ -3329,7 +3331,7 @@ function updatePet(dt){
     if(Math.hypot(p.x-pt.x,p.y-pt.y)<(swim?gap+2:13)){
       const it=pt.carry;pt.carry=null;pt.state='follow';pt.fetchCd=5;
       if(bag.count<cap){it.fromPet=true;it.value=Math.round(it.value*(r.phase==='night'?NIGHT_PRICE:1));it.x=pt.x;it.y=pt.y;collect(it,petName(),bag);}
-      else{it.x=pt.x;it.y=pt.y;it.z=0;r.items.push(it);float(pt.x,pt.y-14,p.boat?'Đầy thuyền, nó nhả ra':'Đầy xe, nó nhả ra','#c8c4d8',true);}
+      else{it.x=pt.x;it.y=pt.y;it.z=0;r.items.push(it);float(pt.x,pt.y-14,wading()?'Đầy bao, nó nhả ra':p.boat?'Đầy thuyền, nó nhả ra':'Đầy xe, nó nhả ra','#c8c4d8',true);}
     }
   }
   if(pt.state==='follow'){
@@ -3468,14 +3470,14 @@ function update(dt){
   if(p.stun>0){p.stun-=dt;dx=0;dy=0;}
   if(p.inv>0)p.inv-=dt;
   let sp=VEHICLES[S.veh].speed*(p.panic>0?1.15:1);if(tileAt(m,p.x,p.y-1)===T.SWATER)sp*=0.55;
-  const wasBoat=p.boat;p.boat=!!r.flood||tileAt(m,p.x,p.y-2)===T.WATER;if(p.boat)sp=BOATS[boatLv()||1].speed*(p.panic>0?1.15:1)*(p.weed?0.4:1);
+  const wasBoat=p.boat;p.boat=!!r.flood||tileAt(m,p.x,p.y-2)===T.WATER;if(p.boat)sp=waterSpeed()*(p.panic>0?1.15:1)*(p.weed?0.4:1);
   if(wasBoat&&!p.boat&&r.hold.count>0){ // stepping ashore: the boat's load goes onto the cart, what doesn't fit waits in the boat
     const room=Math.max(0,VEHICLES[S.veh].cap-S.cargo.count),n=Math.min(room,r.hold.count),v=Math.round(r.hold.value*n/r.hold.count);
     if(n>0){catMove(r.hold,S.cargo,n/r.hold.count);S.cargo.count+=n;S.cargo.value+=v;r.hold.count-=n;r.hold.value-=v;if(r.hold.count<=0)r.hold.value=0;}
     if(r.holdMsgT<=0||!r.holdMsgT){float(p.x,p.y-30,r.hold.count>0?`Xe đầy, còn ${r.hold.count} món dưới thuyền`:`Chuyển ${n} món lên xe`,r.hold.count>0?'#ff5060':'#78e098',true);r.holdMsgT=2;}
   }
   if(r.holdMsgT>0)r.holdMsgT-=dt;
-  passWater=S.boat>=1||!!r.flood;hdFoot=hdOn();let moved=hdFoot?hdWalk(m,p,dx,dy,sp*dt,4):moveBox(m,p,dx*sp*dt,dy*sp*dt,4,4);hdFoot=false;passWater=false;
+  passWater=(r.flood?boatLv():S.boat)>=1;hdFoot=hdOn();let moved=hdFoot?hdWalk(m,p,dx,dy,sp*dt,4):moveBox(m,p,dx*sp*dt,dy*sp*dt,4,4);hdFoot=false;passWater=false;
   if(p.down){p.down.t+=dt;if(p.stun<=0)p.down=null;}
   p.moving=moved>0.01;if(p.moving)p.walk+=dt*(5+sp/14);
   if(Math.abs(dx)>0.2)p.f=dx>0?1:-1;
@@ -3487,7 +3489,7 @@ function update(dt){
     if(it.z>0){it.vz-=140*dt;it.z=Math.max(0,it.z+it.vz*dt);continue;}
     if(it.sniff>0)it.sniff-=dt;
     if(Math.abs(it.x-p.x)<8&&Math.abs(it.y-(p.y-3))<8){
-      if(bag.count+bagSlots()>=cap){if(r.fullMsgT<=0){float(p.x,p.y-26,p.boat?'Đầy thuyền! Cập bờ đi':'Đầy xe! Về vựa bán','#ff5060');sfx('full');r.fullMsgT=2.5;}break;}
+      if(bag.count+bagSlots()>=cap){if(r.fullMsgT<=0){float(p.x,p.y-26,wading()?'Đầy bao! Về vựa bán':p.boat?'Đầy thuyền! Cập bờ đi':'Đầy xe! Về vựa bán','#ff5060');sfx('full');r.fullMsgT=2.5;}break;}
       r.items.splice(i,1);collect(it,null,bag);
     }
   }
@@ -3911,7 +3913,7 @@ function updateCanal(dt){
 // ================= v9: buy out the old yard, boats with their own hold, canal and site hazards =================
 function hasYard(){return Object.values(S.yards||{}).some(y=>y&&y.lv>=1);}
 function yardCost(id){const base=MAPS[id].yardCost||LAND_COST;return Math.round(base*(1-Math.min(DISCOUNT_MAX,Math.floor((S.rep||0)/REP_PER_DISCOUNT)*DISCOUNT_STEP)));}
-function boatCap(){const b=boatLv();return b?BOATS[b].cap:0;}
+function boatCap(){const b=boatLv();return b?BOATS[b].cap:wading()?WADE.cap:0;}
 
 // the canal yard floats: a house-boat moored at the bank nearest the old yard
 function floatYard(m){
@@ -4352,7 +4354,7 @@ function wxNow(){
   if((RAIN_TEST||WX_TEST)&&S.wxTest)return S.wxTest<=2?1:0;
   return S.wx||0;
 }
-function wxTestBtn(){return RAIN_TEST||WX_TEST?`<div class="row" style="justify-content:flex-start;margin:0 0 8px"><button class="btn quiet" data-act="wxTest">Test thời tiết: ${WX_NAME[S.wxTest||0]}</button></div>`+(WX_TEST?`<div class="row" style="justify-content:flex-start;margin:0 0 8px"><button class="btn quiet" data-act="boatTest">Test thuyền khi ngập: ${S.boatTest?BOATS[S.boatTest].name:'Đang có'}</button></div>`:''):'';}
+function wxTestBtn(){return RAIN_TEST||WX_TEST?`<div class="row" style="justify-content:flex-start;margin:0 0 8px"><button class="btn quiet" data-act="wxTest">Test thời tiết: ${WX_NAME[S.wxTest||0]}</button></div>`+(WX_TEST?`<div class="row" style="justify-content:flex-start;margin:0 0 8px"><button class="btn quiet" data-act="boatTest">Test thuyền khi ngập: ${S.boatTest===4?'Lội bộ':S.boatTest?BOATS[S.boatTest].name:'Đang có'}</button></div>`:''):'';}
 function sewerShut(){return wxNow()>0||floodNow()>0;}
 // ---- everyone out in the rain wears an áo mưa cánh dơi ----
 const COAT_SOLID=['#3a78d8','#f0c030','#e05090','#40a858','#e86a30','#8a58c8','#d83838'],COAT_TRIM=['#58a8f0','#f080b0','#68c878','#f0a040'];
@@ -4484,9 +4486,12 @@ function playThunder(near){
   }catch(e){}
 }
 
-// ---- flood: everything but the houses is under murky water, you float in a styrofoam box (or your own boat if better) ----
-function boatLv(){if(WX_TEST&&S.boatTest&&run&&run.flood)return S.boatTest; // nút thử, không đụng thuyền đã mua
-  return run&&run.flood?Math.max(1,S.boat||0):(S.boat||0);}
+// ---- flood: everything but the houses is under murky water, you wade, or float in the box or boat you own ----
+function boatLv(){if(WX_TEST&&S.boatTest&&run&&run.flood)return S.boatTest===4?0:S.boatTest; // nút thử (4 = lội bộ), không đụng thuyền đã mua
+  return S.boat||0;}
+// 7.89 (Vương chốt 22/12): hết thùng xốp cho không. Chưa mua thì lội nước. p.boat vẫn là "đang ở dưới nước", đồ lượm vẫn vào r.hold
+function wading(){return !!(run&&run.flood&&!boatLv());}
+function waterSpeed(){return wading()?WADE.speed:BOATS[boatLv()||1].speed;}
 function floodLayer(m){
   if(m.floodL)return m.floodL;
   const c=document.createElement('canvas');c.width=MW*TS;c.height=MH*TS;const g=c.getContext('2d'),rnd=mulberry32(m.def.seed+404);
@@ -4521,7 +4526,7 @@ function drawWader(g,img,x,y,dy){
 function floodNews(){
   const k=S.flood,names=FLOOD_MAPS.map(id=>MAPS[id].name).join(', ');
   const head=k===1?'Mưa kéo dài, nhiều tuyến đường ngập sâu':'Triều cường đạt đỉnh, nhiều khu dân cư ngập nặng';
-  const line=k===1?'Mưa hai ngày liền, nước chưa rút kịp. Ngập hết rồi con. Không có ghe thì ôm thùng xốp mà chèo, cực lắm đó.':'Nước lên tới gối rồi con ơi. Ai sắm ghe từ trước thì đỡ, còn không thì ngồi thùng xốp mà chèo.';
+  const line=k===1?'Mưa hai ngày liền, nước chưa rút kịp. Ngập hết rồi con. Không có thùng xốp hay ghe thì xắn quần mà lội, cực lắm đó.':'Nước lên tới gối rồi con ơi. Ai sắm ghe từ trước thì đỡ, còn không thì ráng mà lội.';
   overlay.innerHTML=`<div class="panel win small"><div class="paper"><div class="mast">${PAPERS[S.day%PAPERS.length]}</div><div class="pdate">Ngày ${S.day} · Nhật báo</div><h3>${head}</h3><div class="cols"><i class="ph"></i><i></i><i><b></b></i></div></div>
   <div class="body"><div class="tu"><img alt="" src="${BA_TU_IMG[0]}"><div><b>Bà Tư</b><p>${line}</p></div></div>
   <p class="note">Hôm nay ngập: ${names}. Công Trường nền cao, không ngập. Cống Ngầm đóng.</p>
@@ -4574,7 +4579,7 @@ function updateFloodAnglers(dt){
       const ya=a.edge,yb=a.edge+(a.top?a.len:-a.len),py=p.y-3;
       if(py>Math.min(ya,yb)-2&&py<Math.max(ya,yb)+2){
         p.stun=1.5;a.cd=7;a.state='reel';stat('lines');sfx('full');
-        say(a,atPerson(a),pick(['Trời ơi, đứt dây câu của tui!','Ê nhóc, cá của tui chạy hết rồi!','Chèo kiểu gì vậy trời!','Ngập vầy mới có cá, mày phá tui!']),3,2.8);psay('Con xin lỗi chú!',3,2.2);
+        say(a,atPerson(a),pick(['Trời ơi, đứt dây câu của tui!','Ê nhóc, cá của tui chạy hết rồi!',wading()?'Lội kiểu gì vậy trời!':'Chèo kiểu gì vậy trời!','Ngập vầy mới có cá, mày phá tui!']),3,2.8);psay('Con xin lỗi chú!',3,2.2);
         float(p.x,p.y-30,'Vướng dây câu!','#ff5060');
       }
     }
@@ -5473,18 +5478,39 @@ const QB_BANG=[[33,22]];
 const QB_WHERE={1:'gần cây lớn có dáng kì lạ',3:'quanh mấy sạp ở giữa chợ',5:'quanh vựa ve chai trên bờ'};
 const QB_EV={1:'bienlai',3:'hopbang',5:'bangchu'};
 const EVID={
-  bienlai:{name:'Biên lai mua băng',story:'Tờ biên lai viết tay: "1 băng nhạc chế Khám Lớn Vol.2, 50.000đ, không đổi không trả". Chữ ký nguệch ngoạc, hình như chữ Ba.'},
-  hopbang:{name:'Hộp băng rỗng',story:'Hộp nhựa nứt, nhãn viết tay "Khám Lớn Vol.2". Ruột băng không thấy đâu, chỉ có một vệt đỏ nghi là tương ớt.'},
-  bangchu:{name:'Băng nhạc chế "Khám Lớn Vol.2"',story:'Cuộn băng đây rồi, nhãn mờ hết chữ. Mang về cho chú Ba nghe thử.'}
+  bienlai:{name:'Biên lai mua băng',story:'"1 băng nhạc chế, 50.000đ, không đổi không trả". Ký tên: Ba. *Ban đêm* đem cho chú Ba coi.'},
+  hopbang:{name:'Hộp băng rỗng',story:'Ruột băng mất tiêu, chỉ còn vệt tương ớt. *Ban đêm* đem cho chú Ba coi.'},
+  bangchu:{name:'Băng nhạc chế "Khám Lớn Vol.2"',story:'Cuộn băng đây rồi! *Ban đêm* đem về cho chú Ba nghe.'}
 };
 const QB_STORIES=[
-  'Mày biết ma ở xóm này sợ gì nhất không? Bà chủ trọ đòi tiền phòng. Sợ tới mức có ông ma chết rồi còn trốn.',
-  'Hồi nãy tao thử xuyên tường, tưởng ngon lắm. Ai dè xuyên trúng phòng tắm nhà bà Sáu. Xấu hổ tới giờ.',
-  'Có con ma dãy đối diện chết vì ăn hột vịt lộn quá tam. Nó dặn tao nhắn mày: đừng ăn tới quả thứ tư.',
-  'Đêm khuya nghe tiếng chuột chạy trên mái tôn thì đừng sợ. Có khi là tao đi dạo. Tao nhẹ cân lắm, con chuột còn nặng hơn.',
-  'Người ta bảo ma sợ tỏi. Tao thử ăn tỏi hồi sống, chẳng sao hết, chỉ có bà vợ bỏ ra ngủ ngoài hiên.'
+  'Ma xóm này sợ nhất bà chủ trọ đòi tiền phòng. Có ông chết rồi còn trốn.',
+  'Hồi nãy tao thử xuyên tường, trúng ngay phòng tắm bà Sáu. Xấu hổ tới giờ.',
+  'Có con ma chết vì ăn hột vịt lộn quá tam. Nó dặn mày đừng ăn trứng thứ tư.',
+  'Khuya nghe tiếng chạy trên mái tôn thì đừng sợ, tao đi dạo đó.',
+  'Người ta nói ma sợ tỏi. Hồi sống tao ăn tỏi, có mình bà vợ sợ.'
 ];
 const QB_CALL=['Ê... lại đây tao nhờ chút...','Ê mày, đừng chạy, ma hiền!','Lại đây coi, tao có việc nhờ...'];
+// 7.88: *chữ* trong thoại và chỉ dẫn là từ khoá, tô vàng
+function qbFmt(s){return esc(TR(s)).replace(/\*([^*]+)\*/g,'<b class="kw">$1</b>');}
+// bảy việc của nhiệm vụ, theo đúng S.qba.st. Sổ, hộp thoại, thẻ ở tab Nhà đều đọc từ đây
+const QB_TASK=[
+  {t:'Gặp chú Ba Nhớt',w:'Xóm Trọ',k:'ban đêm'},
+  {t:'Tìm bọc ở Xóm Trọ',w:'gần *cây lớn dáng kì lạ*',k:'cả ngày',bag:1},
+  {t:'Đem biên lai cho chú Ba',w:'Xóm Trọ',k:'*ban đêm*'},
+  {t:'Tìm bọc ở Chợ',w:'quanh *mấy sạp giữa chợ*',k:'cả ngày',bag:1},
+  {t:'Đem hộp băng cho chú Ba',w:'Xóm Trọ',k:'*ban đêm*'},
+  {t:'Tìm bọc ở Bờ Kênh',w:'*trên bờ*, quanh *vựa ve chai*',k:'cả ngày',bag:1},
+  {t:'Đem cuộn băng cho chú Ba',w:'Xóm Trọ',k:'*ban đêm*'}
+];
+function qbGuide(st){ // chỉ dẫn của một việc: ở đâu, khi nào, làm gì, còn thiếu gì
+  const q=QB_TASK[st];if(!q)return '';const mp=QB_MAP[st]&&MAPS[QB_MAP[st]],L=[['Ở đâu',q.w],['Khi nào',q.k]];
+  if(q.bag)L.push(['Làm gì','lượm *bọc lấp lánh*, cuối ngày *mở ra*']);
+  if(mp&&!isUnlocked(mp))L.push(['Còn thiếu',`cần *${qbNeed(mp)}*`]);
+  return `<dl class="qbg">${L.map(([a,b])=>`<dt>${TR(a)}</dt><dd>${qbFmt(b)}</dd>`).join('')}</dl>`;
+}
+// 7.89: có việc mới thì hiện hộp thông báo và chấm đỏ ở nút nhiệm vụ, chi tiết để trong sổ
+function qbNotify(){if(!run||overlayShown){qb().note=1;save();return;} // đang ở màn tổng kết thì để dành, ra đường ngày mới mới hiện
+  toast(iconURL(ghostSpr(0),2),'<b>Nhiệm vụ được cập nhật</b>');}
 // ---- NÚT TẠM "Test quest" (7.87): nhảy tới bước bất kỳ, khỏi cần chương 1, cấp, đèn hay cặp lồng. Quest thật cất trong S.qbTest, tắt thì trả lại. Duyệt xong thì QUEST_TEST=false
 const QUEST_TEST=true;
 const QB_TEST_NAME=['gặp chú lần đầu (Xóm Trọ)','tìm bọc ở Xóm Trọ','báo biên lai (Xóm Trọ)','tìm bọc ở Chợ','báo hộp băng (Xóm Trọ)','tìm bọc ở Bờ Kênh','đưa cuộn băng (Xóm Trọ)','đã xong'];
@@ -5546,7 +5572,7 @@ function qbMakeBag(r){
 function qbEvidence(ev){
   const q=qb();
   if(ev==='bienlai'&&q.st===1)q.st=2;else if(ev==='hopbang'&&q.st===3)q.st=4;else if(ev==='bangchu'&&q.st===5)q.st=6;
-  save();track('quest_ev',{ev,st:q.st});
+  save();track('quest_ev',{ev,st:q.st});qbNotify();
 }
 // mũi tên chỉ bọc khi lại gần (vẽ chung chỗ với mũi tên bọc đầu tiên)
 function qbHintDraw(c2,camX,camY,sc){
@@ -5582,7 +5608,7 @@ function qbNight(){
   banner('Đâu đó trong xóm có tiếng ai đang than thở...',3200);
 }
 function qbUpdate(dt){
-  qbBtnSync();
+  qbBtnSync();if(S.qba&&S.qba.note&&run.time>4){delete S.qba.note;if(S.qba.st<7)qbNotify();}
   const r=run,g=r&&r.qg;if(!g)return;
   g.bob+=dt;
   if(g.leave){g.fade-=dt*0.7;if(g.fade<=0)r.qg=null;return;}
@@ -5602,45 +5628,38 @@ let qbNext=null;
 function qbTalk(lines,done){
   let i=0;
   const show=()=>{
-    overlay.innerHTML=panel('Chú Ba Nhớt','',`<div class="qbtalk"><img alt="" src="${iconURL(ghostSpr(0),4)}"><p>${esc(TR(lines[i]))}</p></div><div class="row"><button class="btn" data-qb="next" data-primary>${i<lines.length-1?TR('Tiếp'):TR('Xong')}</button></div>`,true);
+    overlay.innerHTML=panel('Chú Ba Nhớt','',`<div class="qbtalk"><img alt="" src="${iconURL(ghostSpr(0),4)}"><p>${qbFmt(lines[i])}</p></div><div class="row"><button class="btn" data-qb="next" data-primary>${i<lines.length-1?TR('Tiếp'):TR('Xong')}</button></div>`,true);
     showOverlay();
   };
   qbNext=()=>{i++;if(i>=lines.length){hideOverlay();qbNext=null;if(done)done();}else show();};
   show();
 }
 document.getElementById('overlay').addEventListener('click',e=>{const b=e.target.closest('[data-qb]');if(b&&qbNext){sfx('pick');qbNext();}});
-// nhắc điều kiện mở màn nếu người chơi chưa vào được
-function qbLock(mp){return isUnlocked(mp)?'':` Mà ${mp.name} chưa vô được đâu, cần ${qbNeed(mp)}.`;}
+// 7.88: mỗi trang một hai câu ngắn, từ khoá tô vàng. Câu cuối phải nói đủ chỗ cần tới
 function qbTalkNow(r,g){
-  const q=qb(),st=q.st,story=pick(QB_STORIES);
+  const q=qb(),st=q.st,to=n=>()=>{q.seen=st;q.st=n;save();track('quest',{st:n});qbNotify();};
   if(st===0)return qbTalk([
-    'Ê! Ê mày! Đừng chạy! Tao hiền, tao không dí ai đâu.',
-    'Tao là chú Ba Nhớt. Chết hồi năm ngoái. Quạt trần rớt trúng đầu lúc nhón chân giấu băng lên nóc tủ. Nghĩ lại vẫn cay.',
-    'Hỏi sao tên Nhớt hả? Hồi sống tao giỡn nhây cả xóm, người ta định gọi tao là Ba Nhây. Mà tao mê ông Tài Nhớt, nên tự đổi thành Ba Nhớt cho ngầu. Đổi tên rồi mà nhây vẫn y chang.',
-    'Cuốn "Nhạc chế Khám Lớn Vol.2" đó, tao mua lậu 50 ngàn, chưa nghe được bài nào đã hẹo. Chết không nhắm mắt, mà ma thì có mắt đâu mà nhắm.',
-    'Tao nhớ nhớ là giấu trong cái bọc ve chai nào đó, gần cái cây lớn có dáng kì lạ trong xóm này. Mà không chắc. Tao đãng trí, hồi sống đã vậy.',
-    'Mày tìm giùm tao đi. Bọc đó dính ma khí của tao nên lấp lánh, lại gần là thấy. Lượm về, cuối ngày mở ra coi. Có gì thì đêm nào gặp tao thì báo.'
-  ],()=>{q.st=1;q.seen=1;save();track('quest',{st:1});});
-  if(st===1||st===3||st===5){
-    const mp=MAPS[QB_MAP[st]];
-    return qbTalk([`Chưa thấy hả? Bọc nằm ${QB_WHERE[st]}${st>1?' ở '+mp.name:''}. Tao tin là vậy. Còn tin hay không tuỳ mày.${qbLock(mp)}`,story]);
-  }
+    'Ê mày! Đừng chạy, *ma hiền* nè! Tao là *chú Ba Nhớt*.',
+    'Hồi sống tao nhây, xóm gọi Ba Nhây. Tao mê ông Tài Nhớt nên tự đổi tên. Mà nhây vẫn y chang.',
+    'Tao mới mua *cuộn băng nhạc chế*, chưa kịp nghe thì quạt trần rớt trúng đầu. Cay!',
+    'Tao giấu nó trong *bọc ve chai* gần *cây dáng lạ* ở xóm này. Mày kiếm giùm tao đi.'
+  ],to(1));
+  if(st===1||st===3||st===5)return qbTalk([`Chưa thấy hả? Kiếm *${['','gần cây lớn dáng kì lạ','','quanh mấy sạp giữa Chợ','','trên bờ Kênh, quanh vựa ve chai'][st]}* đó.`,pick(QB_STORIES)]);
   if(st===2)return qbTalk([
-    'Biên lai! Chữ ký nguệch ngoạc này đúng của tao rồi. Mà băng đâu? Hả? Không có băng?!',
-    'Khoan khoan, để tao nhớ... Tao mua ở sạp đĩa lậu trong Chợ, rồi gửi chủ sạp giữ giùm vì sợ vợ lục.',
-    `Mày qua Chợ coi thử, hình như bả gói lại để ${QB_WHERE[3]}, chỗ bả bày đĩa. Chắc vậy.${qbLock(MAPS.cho)}`
-  ],()=>{q.st=3;q.seen=3;save();track('quest',{st:3});});
+    '*Biên lai!* Đúng chữ ký tao rồi. Mà băng đâu?',
+    'À nhớ rồi! Sợ vợ lục nên tao gửi bà chủ *sạp giữa Chợ* giữ giùm. Mày qua đó coi.'
+  ],to(3));
   if(st===4)return qbTalk([
-    'Hộp băng rỗng?! Nhãn Vol.2 luôn, mà ruột đi đâu mất? Vệt đỏ này là tương ớt hả?',
-    'À... nhớ rồi! Bả trả lại tao, tao đem cho thằng Tí Hồ, bạn thân tao, chèo ghe thu ve chai ở Bờ Kênh. Hứa cho nó mượn nghe.',
-    `Thằng đó hay để đồ trên bờ cạnh vựa rồi xuống ghe ngủ trưa, ngáy như cưa gỗ, ghe rung theo. Mày ra đó kiếm, bọc nằm ${QB_WHERE[5]}.${qbLock(MAPS.kenh)}`
-  ],()=>{q.st=5;q.seen=5;save();track('quest',{st:5});});
+    '*Hộp rỗng?!* Còn dính tương ớt nữa chứ!',
+    'Nhớ rồi! Tao cho *Tí Hồ* mượn, thằng bạn thân chèo ghe ở *Bờ Kênh*.',
+    'Nó hay để đồ *trên bờ, cạnh vựa* rồi xuống ghe ngủ trưa, ngáy như cưa gỗ.'
+  ],to(5));
   if(st===6)return qbTalk([
-    'Cuộn băng! Đúng nó rồi! Đưa đây tao... à mà tao có tay đâu. Mày giơ lên, tao nghe bằng mắt.',
-    'Bài một chế giễu quản giáo. Bài hai chế giễu quản giáo. Bài ba... cũng chế giễu quản giáo. Chán, nhưng hay.',
-    'Ủa, cuối băng có tiếng gì khò khò vậy? ... Trời, tiếng ngáy thằng Tí Hồ! Tao thu lén hồi nó ngủ trưa, định mở cho cả xóm nghe cho nó quê.',
-    'Mà thằng đó cũng mất từ lâu rồi. Thôi. Tao đi gặp nó, cho nó nghe lại bản thu này. Khỏi troll.',
-    'Cảm ơn mày. Cuộn băng mày giữ đi, hoặc bán cho tiệm đồ cũ cũng được. Ma không cần tiền. Tạm biệt nha!'
+    '*Đúng nó rồi!* Mày giơ lên, tao nghe thử.',
+    'Bài nào cũng chế giễu quản giáo. Chán, nhưng hay.',
+    'Ủa, cuối băng có *tiếng ngáy*? Của thằng Tí Hồ! Tao thu lén để troll nó.',
+    'Mà nó cũng mất lâu rồi. Thôi, tao đi kiếm nó cho nó nghe.',
+    '*Băng mày giữ đi*, ma đâu có xài tiền. Cảm ơn mày nha!'
   ],()=>{q.st=7;q.seen=7;addColl('bangchu');save();toast(iconURL(qbBadgeSpr(true),2),'Huy hiệu mới: <b>Ma cũng biết ơn</b>');track('quest',{st:7});g.leave=true;qbShowColl('bangchu');});
 }
 // người chơi nhận lại món đồ: dùng khung mở đồ sưu tầm có sẵn
@@ -5651,7 +5670,7 @@ function qbShowColl(id){
 // một vật chứng hiện trong khung mở đồ, giống đồ sưu tầm nhưng không vào kệ
 function qbSpot(id){
   const e=EVID[id],sp=overlay.querySelector('.spot');if(!sp)return;
-  sp.innerHTML=`<div class="rays t1"></div><img alt="" src="${iconURL(evSpr(id),6)}"><p class="tier" style="color:#58a8f0">Vật chứng của chú Ba</p><h3>${esc(TR(e.name))}</h3><p class="st">${esc(TR(e.story))}</p><p class="tap">${TR('Chạm để tiếp')}</p>`;
+  sp.innerHTML=`<div class="rays t1"></div><img alt="" src="${iconURL(evSpr(id),6)}"><p class="tier" style="color:#58a8f0">Vật chứng của chú Ba</p><h3>${esc(TR(e.name))}</h3><p class="st">${qbFmt(e.story)}</p><p class="tap">${TR('Chạm để tiếp')}</p>`;
   sp.classList.add('on');sfx('level');
 }
 function evSpr(id){
@@ -5664,7 +5683,16 @@ function evSpr(id){
 (function(){const s=document.createElement('style');s.textContent=`
 .qbtalk{display:flex;gap:12px;align-items:flex-start;margin:6px 0 10px}
 .qbtalk img{width:64px;height:64px;image-rendering:pixelated;flex:none;filter:drop-shadow(0 0 8px rgba(255,226,160,.7))}
-.qbtalk p{margin:0;font-size:15px;line-height:1.45}
+.qbtalk p{margin:0;font-size:16px;line-height:1.45}
+.kw{color:var(--gold);font-weight:800}
+.qbg{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:6px 0 0;font-size:14px;line-height:1.4}
+.qbg dt{opacity:.65}.qbg dd{margin:0}
+.qck{list-style:none;margin:8px 0;padding:0;font-size:14px}
+.qck li{display:grid;grid-template-columns:20px 1fr;gap:8px;padding:4px 0;line-height:1.35}
+.qck li>i{width:14px;height:14px;border:2px solid #8a86a0;margin-top:2px;font-style:normal;font-size:13px;line-height:12px;text-align:center}
+.qck li.ok{opacity:.6}.qck li.ok>i{background:#58b878;border-color:#58b878;color:#10101c;font-weight:900}
+.qck li.now>i{border-color:var(--gold)}.qck li.now>div>b{color:var(--gold)}
+.qck li.more{opacity:.55}
 `;document.head.appendChild(s);})();
 
 // ---- thẻ nhiệm vụ trong tab Nhà: chặng hiện tại và manh mối mới nhất, tối đa vài dòng
@@ -5692,11 +5720,10 @@ function qbBadgeSpr(on){ // huy hiệu hoàn thành, 16x16
 }
 const QJ=[{
   id:'chuba',name:'Chú Ba Nhớt nhờ',icon:'ghost',
-  brief:'Hồn ma hiền ở Xóm Trọ nhờ mày tìm lại cuộn băng nhạc chế ổng giấu hồi còn sống. Manh mối dẫn qua Xóm Trọ, Chợ và Bờ Kênh.',
+  brief:'Tìm lại cuộn băng nhạc chế cho con ma hiền ở Xóm Trọ.',
+  tasks:QB_TASK,at:()=>qb().st,guide:qbGuide,
   badge:'Ma cũng biết ơn',
   started:()=>qb().st>=1,done:()=>qb().st>=7,active:()=>{const s=qb().st;return s>=1&&s<7;},
-  steps:()=>{const s=qb().st;return s>=7?3:s>=5?2:s>=3?1:0;},
-  clue:()=>qbClue(qb().st),
   dot:()=>{const q=qb();if(q.seen===undefined)q.seen=q.st;return q.st>=1&&q.st<7&&q.seen!==q.st;},
   markSeen:()=>{const q=qb();q.seen=q.st;}
 }];
@@ -5707,12 +5734,17 @@ function qbBtnSync(){
   if(sig===qbSig)return;qbSig=sig;
   el.innerHTML=list.map(j=>`<button data-qj="open" data-q="${j.id}" aria-label="${esc(TR(j.name))}">${ic(j.icon)}${j.dot()?'<em class="dot"></em>':''}</button>`).join('');
 }
+// 7.88: danh sách việc: xong thì đánh dấu, việc đang làm có chỉ dẫn, việc sau giấu tên để khỏi lộ chuyện
+function qjList(j){
+  const n=j.at(),L=j.tasks,left=L.length-n-1;
+  return `<ul class="qck">${L.slice(0,n).map(t=>`<li class="ok"><i>✓</i><div>${esc(TR(t.t))}</div></li>`).join('')}${n<L.length?`<li class="now"><i></i><div><b>${esc(TR(L[n].t))}</b>${j.guide(n)}</div></li>`:''}${left>0?`<li class="more"><i></i><div>${TR('Còn')} ${left} ${TR('việc nữa, chú Ba kể tiếp mới biết')}</div></li>`:''}</ul>`;
+}
 function qjOpen(){
   const list=QJ.filter(j=>j.started());list.forEach(j=>j.markSeen());save();qbSig='';
   const cards=list.sort((a,b)=>a.done()-b.done()).map(j=>{
-    const n=j.steps(),pips=[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join(''),dn=j.done();
-    return `<div class="ycard"><div class="yhead">${ic(j.icon)}<b>${esc(TR(j.name))}</b></div><div class="pips">${pips}<span>${dn?TR('Xong'):TR('Chặng')+' '+(n+1)+'/3'}</span></div>
-      <p class="note" style="margin:6px 0">${esc(TR(j.brief))}</p>${dn?'':`<p class="d" style="margin:6px 0"><b>${TR('Việc cần làm')}:</b> ${esc(TR(j.clue()))}</p>`}
+    const dn=j.done();
+    return `<div class="ycard"><div class="yhead">${ic(j.icon)}<b>${esc(TR(j.name))}</b></div><div class="pips"><span>${dn?TR('Xong'):`${j.at()}/${j.tasks.length} ${TR('việc')}`}</span></div>
+      <p class="note" style="margin:6px 0">${esc(TR(j.brief))}</p>${qjList(j)}
       <div class="qjb${dn?' on':''}"><img alt="" src="${iconURL(qbBadgeSpr(dn),4)}"><span><b>${esc(TR(j.badge))}</b><small>${dn?TR('Đã nhận huy hiệu'):TR('Xong nhiệm vụ để nhận huy hiệu')}</small></span></div></div>`;
   });
   overlay.innerHTML=panel(TR('Sổ nhiệm vụ'),'',`${cards.join('')||`<p class="note">${TR('Chưa nhận nhiệm vụ nào.')}</p>`}<div class="row"><button class="btn" data-qj="close" data-primary>${TR('Xong')}</button></div>`,true);
@@ -6163,7 +6195,8 @@ function renderHD(m){
   const add=(img,x,foot,sh)=>{const p={img,x,y:foot,sh};props.push(p);return p;};
   const parkAt=new Map(),motos=[];
   // chân cột, cây, hộp: chặn từ ngay trước gốc tới mép dưới ô (toạ độ game)
-  const block=(x,foot,half)=>blocks.push({x0:(x-half)/HDK,x1:(x+half)/HDK,y0:(foot-5)/HDK,y1:(Math.floor(foot/T24)*T24+T24)/HDK});
+  // 7.88: gốc nằm nửa trên của ô (cột đứng mép đường phía bắc vỉa) thì chỉ chặn đúng gốc, chừa lối sát nhà. Trước đó chặn tới đáy ô nên bịt hết vỉa
+  const block=(x,foot,half)=>{const top=Math.floor(foot/T24)*T24,curb=foot-top<T24/2;blocks.push({x0:(x-half)/HDK,x1:(x+half)/HDK,y0:(foot-5)/HDK,y1:(curb?foot:top+T24)/HDK,curb});};
   // Chợ: hàng rong cồng kềnh đứng sát cột đèn hoặc sạp thì đổi thành xe máy dựng cho khỏi đè hình. Ô vẫn chặn như cũ
   const crowded=(x,y)=>!!m.def.hdLamps&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>M.tiles[(y+b)*MW+x+a]===T.STALL||m.lamps.some(l=>l.tx===x+a&&l.ty===y+b));
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const t=M.tiles[y*MW+x],X=x*T24+T24/2,F=y*T24+T24-3;
@@ -6224,15 +6257,20 @@ function renderHD(m){
 function hdBlockAt(m,x,y,hw,hh){const p=hdMover||(run&&run.p);return (run.stuckBlocks?m.hd.blocks.concat(run.stuckBlocks):m.hd.blocks).find(b=>x+hw>b.x0&&x-hw<b.x1&&y>b.y0&&y-hh<b.y1
   &&!(p&&p.x+hw>b.x0&&p.x-hw<b.x1&&p.y>b.y0&&p.y-hh<b.y1));} // lỡ đã đứng trong ô chặn thì cho bước ra
 // đi mà vướng gốc cột/cây thì tự lách: đi ngang thì né ra sau, đi dọc thì né sang bên
+const onRoadAt=(m,x,y)=>tileAt(m,x,y-1)===T.ROAD;
 function hdSlide(m,p,dx,dy,sp,w=4){
   const mx=dx*sp,my=dy*sp;
   if(Math.abs(dx)>=Math.abs(dy)){const b=hdBlockAt(m,p.x+mx,p.y,w,w);if(!b)return 0;
     const up=p.y-b.y0,down=b.y1-(p.y-w);let d=0;
-    if(up<=11&&boxFree(m,p.x+mx,b.y0-.1,w,w))d=-Math.min(sp,up+.1);else if(down<=4&&boxFree(m,p.x+mx,b.y1+w+.1,w,w))d=Math.min(sp,down+.1);
+    if(b.curb&&boxFree(m,p.x+mx,b.y1+w+.1,w,w))d=Math.min(sp,down+.1); // cột mép đường: né về phía nhà, đừng né xuống đường
+    else if(up<=11&&boxFree(m,p.x+mx,b.y0-.1,w,w))d=-Math.min(sp,up+.1);else if(down<=4&&boxFree(m,p.x+mx,b.y1+w+.1,w,w))d=Math.min(sp,down+.1);
     if(d&&boxFree(m,p.x,p.y+d,w,w)){p.y+=d;return Math.abs(d);}
   }else{const b=hdBlockAt(m,p.x,p.y+my,w,w);if(!b||b.tidy)return hdTidySlide(m,p,my,sp,w);
     const L=p.x+w-b.x0,Rr=b.x1-(p.x-w);
-    for(const [s,n] of (L<Rr?[[-1,L],[1,Rr]]:[[1,Rr],[-1,L]]))if(n<=9.5&&boxFree(m,p.x+s*(n+.1),p.y+my,w,w)){const st=s*Math.min(sp,n+.1);if(boxFree(m,p.x+st,p.y,w,w)){p.x+=st;return Math.abs(st);}break;}
+    // 7.88: đang trên vỉa thì ưu tiên bên không phải lòng đường, dù bên kia gần hơn
+    const toRoad=k=>onRoadAt(m,p.x+k,p.y+my)&&!onRoadAt(m,p.x,p.y);
+    const sides=(L<Rr?[[-1,L],[1,Rr]]:[[1,Rr],[-1,L]]).sort((A,B)=>toRoad(A[0]*(A[1]+.1))-toRoad(B[0]*(B[1]+.1)));
+    for(const [s,n] of sides)if(n<=9.5&&boxFree(m,p.x+s*(n+.1),p.y+my,w,w)){const st=s*Math.min(sp,n+.1);if(boxFree(m,p.x+st,p.y,w,w)){p.x+=st;return Math.abs(st);}break;}
   }
   return 0;
 }
@@ -7488,7 +7526,25 @@ function hdPaddle(g,x0,y0,x1,y1,wy,dry){const n=Math.max(Math.abs(x1-x0),Math.ab
     g.fillStyle=HD.OL;g.fillRect(x+(blade?-2:-dx),y,blade?5:1,1);g.fillStyle=blade?'#d8a878':'#c89060';g.fillRect(x+(blade?-1:0),y,blade?3:1,1);}
   g.fillStyle=HD.OL;g.fillRect(x0-2,y0-1,5,2);g.fillStyle='#d8a878';g.fillRect(x0-1,y0-1,3,1);
   if(!dry){g.fillStyle=FW_C[FW].l;wRect(g,x1-4,wy+1,9,1);wRect(g,x1-2,wy+3,5,1);}}
+// 7.89: lội bộ. Chìm tới gối, bao vác cao lên vai cho khỏi ướt
+const WADE_CUT=5;
+function hdWader(g,p){
+  if(p.inv>0&&Math.floor(p.inv*14)%2===0)return;
+  const V=VCSprite,look=hdLook(),px=snapA(p.x),py=snapA(p.y),dir=p.dir==='side'?(p.f<0?'left':'right'):p.dir;
+  const anim=p.moving?'walk':'idle',i=p.moving?Math.floor(p.walk)%4:Math.floor(run.time*V.FPS.idle)%4,bob=p.moving&&i%2?-1:0;
+  const o=dir==='down'?[-9,-13]:dir==='up'?[0,-12]:dir==='left'?[8,-13]:[-8,-13];
+  inArt(g,()=>{
+    g.save();roofClip(g,roofCols(px,py),px,py);
+    const sk=()=>hdSack(g,Math.round(px+o[0]),Math.round(py+o[1]+bob),Math.min(1,run.hold.count/WADE.cap));
+    if(dir!=='up')sk();sunk(g,hdFrame(look,anim,dir,i),px-V.anchor.x,py-V.anchor.y+1,py+1,WADE_CUT,true,0);if(dir==='up')sk();
+    const wy=py+1-WADE_CUT;waterline(g,px,wy,8);
+    if(p.moving){const k=Math.floor(run.time*6)%2;g.fillStyle=FW_C[FW].l;if(p.dir==='side'){const f=p.f<0?-1:1;wRect(g,px-f*(13+k*2)-2,wy+k,4,1);wRect(g,px-f*(15-k*2)-2,wy+3-k,5,1);}
+      else{const f=p.dir==='down'?-1:1;for(const e of [-1,1])wRect(g,px+e*(10+k)-2,wy+f*(3+k*2),4,1);}}
+    g.restore();
+  });
+}
 function hdBoxRider(g,p){
+  if(wading()){hdWader(g,p);return;}
   if(p.inv>0&&Math.floor(p.inv*14)%2===0)return;
   const V=VCSprite,look=hdLook(),px=snapA(p.x),py=snapA(p.y),dir=p.dir==='side'?(p.f<0?'left':'right'):p.dir,bob=Math.round(Math.sin(run.time*3));
   const lv=boatLv()||1,ghe=lv>=3,side=p.dir==='side',up=p.dir==='up',who=hdFrame(look,'idle',dir,Math.floor(run.time*V.FPS.idle)%4);
@@ -7704,7 +7760,7 @@ function updateHud(){
     const hh=Math.floor(mins/60),mm=Math.floor((mins%60)/10)*10;
     time=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;tIc=r.phase==='night'?'moon':'sun';
   }
-  const cIc=wet?'float':'sack',lv=levelOf(S.total),xp=Math.round(xpFrac(S.total)*100);
+  const cIc=wet&&!wading()?'float':'sack',lv=levelOf(S.total),xp=Math.round(xpFrac(S.total)*100);
   const s=[S.money,lv,xp,tIc,time,cnt,cap,cIc].join('|');
   if(s===hudCache)return;hudCache=s;
   if(!H.moneyIc.src){H.moneyIc.src=icon('coin');H.lvIc.src=icon('lvl');}
@@ -7846,7 +7902,7 @@ function petCard(){
     <span>Biết làm</span><b>${skills}</b></div></div>`;
 }
 let hubTab='go';
-function canAffordTools(){const nv=VEHICLES[S.veh+1],nl=LIGHTS[S.light+1];return(nv&&S.money>=nv.cost)||(nl&&S.money>=nl.cost)||(!S.lunch&&S.money>=LUNCH_COST)||Object.keys(GEAR).some(k=>!S.gear[k]&&S.money>=GEAR[k].cost)||(levelOf(S.total)>=MAPS.kenh.reqLevel-1&&BOATS[(S.boat||0)+1]&&S.money>=BOATS[(S.boat||0)+1].cost);}
+function canAffordTools(){const nv=VEHICLES[S.veh+1],nl=LIGHTS[S.light+1];return(nv&&S.money>=nv.cost)||(nl&&S.money>=nl.cost)||(!S.lunch&&S.money>=LUNCH_COST)||Object.keys(GEAR).some(k=>!S.gear[k]&&S.money>=GEAR[k].cost)||((!S.boat||levelOf(S.total)>=MAPS.kenh.reqLevel-1)&&BOATS[(S.boat||0)+1]&&S.money>=BOATS[(S.boat||0)+1].cost);}
 function canAffordEmpire(){
   for(const m of Object.values(MAPS)){if(m.type!=='city'||!isUnlocked(m))continue;const y=S.yards[m.id];
     if(!y){if((S.mapLevels[m.id]||0)>=YARD_NEED_DAYS&&S.money>=yardCost(m.id))return true;}
@@ -7860,7 +7916,7 @@ function tabGo(){
     const tags=(MAP_TAGS[m.id]||[]).map(([i,l])=>chip(i,l)).join('');
     const survey=m.type==='city'&&!S.yards[m.id]?`<span class="survey"><span class="sbar"><i style="width:${Math.min(1,days/YARD_NEED_DAYS)*100}%"></i></span>${days>=YARD_NEED_DAYS?'Quen mặt rồi, mua lại vựa được':`Làm quen khu này ${days}/${YARD_NEED_DAYS} ngày`}</span>`:(S.yards[m.id]?`<span class="survey" style="color:var(--green)">${ic('fence')}Có vựa của mày ở đây</span>`:(m.type==='sewer'?`<span class="survey"><span class="sbar"><i style="width:${Math.min(1,days/SW_MEM_RUNS)*100}%"></i></span>${days>=SW_MEM_RUNS?'Quen đường rồi, lối đi hiện lờ mờ':`Quen đường dưới cống ${days}/${SW_MEM_RUNS} lượt, đủ thì thấy lối mờ`}</span>`:''));
     const cur=ok&&S.lastMap===m.id;
-    cards+=`<button class="card${cur?' cur':''}" data-act="go" data-map="${m.id}" ${ok?'':'disabled'}>${cur?'<span class="curtag">Hôm qua mày ở đây</span>':''}<b>${m.name}</b><span>${m.desc}</span><span class="chips">${tags}</span>${ok&&mapFloods(m.id)?`<span class="lock" style="color:var(--blue)">Hôm nay ngập sâu, di chuyển bằng ${BOATS[Math.max(1,S.boat||0)].name.toLowerCase()}.</span>`:''}${ok?survey:shut?`<span class="lock">${floodNow()?'Hôm nay ngập, nước dưới cống dâng kín.':'Hôm nay mưa, nước dưới cống dâng cao.'} Không xuống được.</span>`:`<span class="lock">Chưa mở: ${lockReason(m)}</span>`}</button>`;
+    cards+=`<button class="card${cur?' cur':''}" data-act="go" data-map="${m.id}" ${ok?'':'disabled'}>${cur?'<span class="curtag">Hôm qua mày ở đây</span>':''}<b>${m.name}</b><span>${m.desc}</span><span class="chips">${tags}</span>${ok&&mapFloods(m.id)?`<span class="lock" style="color:var(--blue)">${S.boat?`Hôm nay ngập sâu, di chuyển bằng ${BOATS[S.boat].name.toLowerCase()}.`:`Hôm nay ngập sâu. Chưa có thùng xốp nên phải lội, chở ${WADE.cap} món.`}</span>`:''}${ok?survey:shut?`<span class="lock">${floodNow()?'Hôm nay ngập, nước dưới cống dâng kín.':'Hôm nay mưa, nước dưới cống dâng cao.'} Không xuống được.</span>`:`<span class="lock">Chưa mở: ${lockReason(m)}</span>`}</button>`;
   }
   const st=S.healed?STORY2:STORY;
   return `<p class="story">${st[(S.day-1)%st.length]}</p><h2 style="margin-top:2px">Hôm nay đi khu nào?</h2><div class="cards">${cards}</div>`;
@@ -7873,7 +7929,7 @@ function tabTools(){
   shop+=shopRow('Cặp lồng cơm',S.lunch?'Đã có. Làm được ca đêm 18:00 tới 22:00 nếu có đèn.':'Có cơm tối thì làm thêm được ca đêm 18:00 tới 22:00. Cần có đèn.',S.lunch?'':'Giá ve chai ban đêm x1.2.',S.lunch?null:LUNCH_COST,'buyLunch','lunch',[S.lunch?1:0,1]);
   for(const k in GEAR){const gdef=GEAR[k],own=!!S.gear[k];shop+=shopRow(gdef.name,own?TR('Đã có.')+' '+TR(gdef.desc):gdef.desc,'',own?null:gdef.cost,'buyGear:'+k,k,[own?1:0,1]);}
   const bt=BOATS[S.boat||0],nb=BOATS[(S.boat||0)+1];
-  shop+=shopRow('Đi trên kênh',bt?`Đang dùng: ${bt.name.toLowerCase()}, chở ${bt.cap} món dưới nước. Lên bờ thì đồ tự chuyển qua xe.`:'Chưa có gì để xuống nước. Cần cho khu Bờ Kênh và những ngày ngập.',nb?`${bt?'Lên':'Mua'} ${nb.name.toLowerCase()}: chở ${nb.cap} món. ${nb.desc}`:'Đã là ghe tốt nhất.',nb?nb.cost:null,'buyBoat','boat',[S.boat||0,BOATS.length-1]);
+  shop+=shopRow('Đi dưới nước',bt?`Đang dùng: ${bt.name.toLowerCase()}, chở ${bt.cap} món dưới nước. Lên bờ thì đồ tự chuyển qua xe.`:`Chưa có gì để xuống nước. Ngày ngập phải lội bộ, chỉ chở ${WADE.cap} món. Bờ Kênh thì bắt buộc phải có.`,nb?`${bt?'Lên':'Mua'} ${nb.name.toLowerCase()}: chở ${nb.cap} món. ${nb.desc}`:'Đã là ghe tốt nhất.',nb?nb.cost:null,'buyBoat','boat',[S.boat||0,BOATS.length-1]);
   return `<div class="shop">${shop}</div>${S.cargo.count?`<p class="note">Còn ${S.cargo.count} món trên xe chưa bán.</p>`:''}`;
 }
 function applicantPool(mapId,withLocked){return APPLICANTS.filter(a=>!S.workers.some(w=>w.id===a.id)&&!(S.gone||[]).includes(a.id)&&(withLocked||(S.rep||0)>=(a.rep||0))&&(a.only?a.only===mapId:!(mapId==='cho'&&!(S.gone||[]).includes('hung'))));}
@@ -8118,7 +8174,7 @@ overlay.addEventListener('click',e=>{
   else if(a==='nightTest'){S.nightTest=((S.nightTest||0)+1)%4;save();testDone();}
   else if(a==='wxTest'){S.wxTest=((S.wxTest||0)+1)%4;save();testDone();}
   else if(a==='bagTest'){S.bagTest=!S.bagTest;save();testDone();}
-  else if(a==='boatTest'){S.boatTest=((S.boatTest||0)+1)%4;save();testDone();}
+  else if(a==='boatTest'){S.boatTest=((S.boatTest||0)+1)%5;save();testDone();}
   else if(a==='howtoOk'){S.howto=true;save();hideOverlay();startDay(b.dataset.map);}
   else if(a==='charity'){charityGive(+b.dataset.amt||0);}
   else if(a==='facOpen'){facOpen();}
