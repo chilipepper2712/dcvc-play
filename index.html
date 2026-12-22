@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"></head><body style="margin:0;height:100vh;height:100dvh"><title>Đế Chế Ve Chai, đồ họa mới bản 7.86</title>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"></head><body style="margin:0;height:100vh;height:100dvh"><title>Đế Chế Ve Chai, đồ họa mới bản 7.87</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;900&display=swap" rel="stylesheet">
@@ -3387,12 +3387,12 @@ function choTestBtn(){const b=(act,t)=>`<div class="row" style="justify-content:
   return CHO_TEST?b('choTest','Test mở hết các màn: '+(S.choTest?'MỞ KHOÁ':'theo cấp'))+b('vehTest','Test ba gác: '+(S.vehTest>=0?'ĐANG MƯỢN':'xe đang có'))+b('swMemTest','Test Cống đường mờ: '+(S.swMemTest?'BẬT':'theo 3 lượt chơi')):'';}
 // mượn ba gác để thử lối hẹp, tắt thì trả đúng xe cũ
 function vehTestFlip(){if(S.vehTest>=0){S.veh=S.vehTest;delete S.vehTest;}else{S.vehTest=S.veh;S.veh=VEHICLES.length-1;}}
-function isUnlocked(m){if(CHO_TEST&&S.choTest)return true;return levelOf(S.total)>=m.reqLevel&&(!m.needLight||S.light>=m.needLight)&&(!m.needGear||!!S.gear[m.needGear])&&(!m.needBoat||S.boat>=m.needBoat);}
+function isUnlocked(m){if(CHO_TEST&&S.choTest)return true;if(qbTesting()&&['xom','cho','kenh'].includes(m.id))return true;return levelOf(S.total)>=m.reqLevel&&(!m.needLight||S.light>=m.needLight)&&(!m.needGear||!!S.gear[m.needGear])&&(!m.needBoat||S.boat>=m.needBoat);}
 function lockReason(m){
   const r=[];if(levelOf(S.total)<m.reqLevel)r.push(TR(`cần cấp ${m.reqLevel}`));
   if(m.needLight&&S.light<m.needLight)r.push(TR('cần đèn pin'));if(m.needGear&&!S.gear[m.needGear])r.push(TR('cần')+' '+TR(GEAR[m.needGear].name).toLowerCase());if(m.needBoat&&!(S.boat>=m.needBoat))r.push(TR('cần thùng xốp'));return r.join(', ');
 }
-function canNight(){return (NIGHT_TEST&&S.nightTest>0)||(S.lunch&&S.light>=1);}
+function canNight(){return (NIGHT_TEST&&S.nightTest>0)||(!!run&&run.mapId==='xom'&&qbTesting())||(S.lunch&&S.light>=1);}
 
 function startDay(mapId,opts){
   S.lastMap=mapId;
@@ -3406,6 +3406,7 @@ function startDay(mapId,opts){
     lvBefore:levelOf(S.total),lvShown:levelOf(S.total),fullMsgT:0,nightFade:0,forcePuppy:!!(opts&&opts.puppy)};
   rainInit(run);bagInit(run);qbagInit(run);
   if(NIGHT_TEST&&S.nightTest&&d.type==='city')run.t=DAY_LEN*0.93;
+  if(mapId==='xom'&&qbTestNight())run.t=DAY_LEN-3;
   if(RAIN_TEST&&S.lonTest&&d.type==='city'&&!run.flood){S.lunch=true;S.light=Math.max(S.light||0,1);run.t=DAY_LEN-3;}
   for(let i=0;i<maxItems;i++)spawnItem();
   if(d.type==='city'){if(!run.flood)makeTraffic();makePeds();}
@@ -5484,6 +5485,28 @@ const QB_STORIES=[
   'Người ta bảo ma sợ tỏi. Tao thử ăn tỏi hồi sống, chẳng sao hết, chỉ có bà vợ bỏ ra ngủ ngoài hiên.'
 ];
 const QB_CALL=['Ê... lại đây tao nhờ chút...','Ê mày, đừng chạy, ma hiền!','Lại đây coi, tao có việc nhờ...'];
+// ---- NÚT TẠM "Test quest" (7.87): nhảy tới bước bất kỳ, khỏi cần chương 1, cấp, đèn hay cặp lồng. Quest thật cất trong S.qbTest, tắt thì trả lại. Duyệt xong thì QUEST_TEST=false
+const QUEST_TEST=true;
+const QB_TEST_NAME=['gặp chú lần đầu (Xóm Trọ)','tìm bọc ở Xóm Trọ','báo biên lai (Xóm Trọ)','tìm bọc ở Chợ','báo hộp băng (Xóm Trọ)','tìm bọc ở Bờ Kênh','đưa cuộn băng (Xóm Trọ)','đã xong'];
+const qbTesting=()=>QUEST_TEST&&!!S.qbTest;
+const qbTestNight=()=>qbTesting()&&[0,2,4,6].includes(qb().st); // bước cần gặp chú: vào Xóm là tối sau 3 giây
+function qbTestSnap(){ // phần save mà quest đụng tới
+  const o={qba:S.qba||null,bags:(S.bagsPending||[]).filter(b=>b.quest)};
+  for(const k of ['coll','collSeen','collSold'])o[k]=(S[k]||{}).bangchu;
+  return JSON.parse(JSON.stringify(o));
+}
+function qbTestPut(o){
+  S.qba=o.qba;S.bagsPending=(S.bagsPending||[]).filter(b=>!b.quest).concat(o.bags||[]);
+  for(const k of ['coll','collSeen','collSold']){if(o[k]===undefined){if(S[k])delete S[k].bangchu;}else{S[k]=S[k]||{};S[k].bangchu=o[k];}}
+}
+function qbTestStep(){ // TẮT, bước 0 tới 7, rồi TẮT
+  if(!S.qbTest){S.qbTest=qbTestSnap();qbTestPut({qba:{st:0,miss:0,seen:0}});}
+  else if(qb().st>=7){const o=S.qbTest;delete S.qbTest;qbTestPut(o);}
+  else{const n=qb().st+1;qbTestPut(n===7?{qba:{st:7,miss:0,seen:7},coll:1,collSeen:true}:{qba:{st:n,miss:0,seen:n}});}
+  qbSig='x';
+}
+function questTestBtn(){if(!QUEST_TEST)return '';const on=qbTesting(),st=on?qb().st:0;
+  return `<div class="row" style="justify-content:flex-start;margin:0 0 8px"><button class="btn quiet" data-act="questTest">Test quest chú Ba: ${on?`${st}/7 ${QB_TEST_NAME[st]}`:'TẮT'}</button></div>${on?`<p class="note" style="margin:0 0 8px">${qbTestNight()?'Vào Xóm Trọ, 3 giây sau là tối.':st<7?'Lượm bọc lấp lánh, rồi ba gạch, Về nhà để mở bọc.':'Bấm lần nữa để tắt và trả quest thật.'}</p>`:''}`;}
 function qb(){if(!S.qba)S.qba={st:0,miss:0};return S.qba;}
 function qbDone(){return !!S.qba&&S.qba.st>=7;}
 // khu đồ nghề cần để vào màn, đọc từ định nghĩa màn: "cấp 6 và thùng xốp hoặc ghe"
@@ -5547,9 +5570,9 @@ function qbHint(){
   }
   return q.st===6?'Mang cuộn băng về cho chú Ba ở Xóm Trọ, ban đêm.':'Báo cho chú Ba ở Xóm Trọ, ban đêm.';
 }
-// ---- chú Ba xuất hiện: 60% mỗi đêm ở Xóm, tối đa 2 đêm vắng liền
+// ---- chú Ba xuất hiện mọi đêm ở Xóm (QB_P=1) sau khi xong chương 1
 function qbNight(){
-  const r=run,q=qb();if(r.mapId!=='xom'||q.st>=7||!S.ch1)return; // npc chỉ hiện sau khi xong chương 1 (ân nhân khoẻ, có vựa)
+  const r=run,q=qb();if(r.mapId!=='xom'||q.st>=7||!(S.ch1||qbTesting()))return; // npc chỉ hiện sau khi xong chương 1 (ân nhân khoẻ, có vựa)
   if(!(q.miss>=QB_MAXMISS||Math.random()<QB_P)){q.miss=(q.miss||0)+1;save();return;}
   q.miss=0;save();
   const m=r.m,pool=m.critterTiles.length?m.critterTiles:m.spawnTiles;if(!pool.length)return;
@@ -7047,7 +7070,7 @@ function cloudUI(on){
 // Cửa tiệm hắt vệt sáng xuống lề, cửa sổ sáng đèn tự sáng và bị vật đứng trước che đúng.
 const NIGHT_TEST=true; // nút "Test đêm" ở màn sáng. Duyệt xong thì tắt
 const NIGHT_TEST_NAME=['TẮT','đèn pin cũ','đèn pin LED','đèn đội đầu'];
-const nightLv=()=>(NIGHT_TEST&&S.nightTest)||S.light;
+const nightLv=()=>(NIGHT_TEST&&S.nightTest)||S.light||(qbTesting()?1:0);
 function nightTestBtn(){return NIGHT_TEST?`<div class="row" style="justify-content:flex-start;margin:0 0 8px"><button class="btn quiet" data-act="nightTest">Test đêm: ${NIGHT_TEST_NAME[S.nightTest||0]}</button></div>${S.nightTest?'<p class="note" style="margin:0 0 8px">Vào Xóm Trọ là gần tối, vài giây sau sang ca đêm. Không cần đèn hay cặp lồng.</p>':''}`:'';}
 const NV={amb:[50,60,112],lamp:[250,214,164],torch:[246,244,236],flash:[255,190,60],halo:[250,204,134],spill:[255,208,140],dusk:[214,110,150]};
 const SPILL_LEN=32,SPILL_GROW=12,SPILL_SOFT=7;
@@ -7959,7 +7982,7 @@ function goBar(){
 
 // ---------- 7.3: menu ba gạch ----------
 let menuOpen=false;
-const testsOn=()=>!!(S.nightTest||S.maTest||S.ratTest||S.wxTest||S.boatTest||S.lonTest||S.bagTest||S.crocTest||S.choTest||S.swMemTest||S.vehTest>=0);
+const testsOn=()=>!!(S.nightTest||S.maTest||S.ratTest||S.wxTest||S.boatTest||S.lonTest||S.bagTest||S.crocTest||S.choTest||S.swMemTest||S.qbTest||S.vehTest>=0);
 function showMenu(keep){
   const y=keep?overlay.scrollTop:0;
   const seg=(act,opts)=>`<span class="seg">${opts.map(([v,l,on])=>`<button data-act="${act}" data-v="${v}"${on?' class="on" aria-pressed="true"':''}>${l}</button>`).join('')}</span>`;
@@ -7970,7 +7993,7 @@ function showMenu(keep){
     const stuck=run.d.type==='sewer'&&!inZone(run.p,run.m.sellZone);
     top=`<button class="btn mbig" data-act="menuClose">Tiếp tục</button><button class="btn quiet mbig" data-act="goHome"${stuck?' disabled':''}>${ic('home')}<span>Về nhà</span></button><p class="note" style="margin:0 0 12px;text-align:center">${stuck?'Dưới cống phải về tới miệng cống mới về được.':'Kết thúc sớm ngày hôm nay.'}</p>`;
   }
-  const tests=choTestBtn()+nightTestBtn()+maTestBtn()+ratTestBtn()+crocTestBtn()+wxTestBtn()+bagTestBtn()+crewTestBtn()+dogTestBtn()+lonTestBtn()+ch3TestBtn();
+  const tests=choTestBtn()+questTestBtn()+nightTestBtn()+maTestBtn()+ratTestBtn()+crocTestBtn()+wxTestBtn()+bagTestBtn()+crewTestBtn()+dogTestBtn()+lonTestBtn()+ch3TestBtn();
   const testSec=tests?`<h2>Mục thử</h2>${run?'<p class="note">Mục thử chỉ đổi được ở màn sáng, trước khi chọn khu.</p>':tests}`:'';
   const gfxSec=`<h2>Đồ hoạ</h2>${row('<span>Zoom</span><small>ở Xóm Trọ và Chợ</small>',seg('zoom',ZOOMS.map(z=>[z,Math.round(z*100)+'%',zoomK()===z])))}${row('Bóng mây',onoff('clouds',gfx.clouds))}${row('Ô FPS',onoff('fps',gfx.fps))}`;
   const done=run?'':'<div class="row"><span></span><button class="btn" data-act="menuClose">Xong</button></div>';
@@ -8086,6 +8109,7 @@ overlay.addEventListener('click',e=>{
   else if(a==='dogTest'){setDogTest((dogTest+1)%4);testDone();}
   else if(a==='crewTest'){setCrewTest((crewTest+1)%4);testDone();}
   else if(a==='choTest'){S.choTest=!S.choTest;save();testDone();}
+  else if(a==='questTest'){qbTestStep();save();testDone();}
   else if(a==='swMemTest'){S.swMemTest=!S.swMemTest;save();testDone();}
   else if(a==='vehTest'){vehTestFlip();save();testDone();}
   else if(a==='crocTest'){crocTestSet();save();testDone();}
